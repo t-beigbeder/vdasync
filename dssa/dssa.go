@@ -83,6 +83,12 @@ type Dssa interface {
 	Symlink(old, new_ string) error
 }
 
+type DssaRwLen interface {
+	Dssa
+	GetLenReadCloser(string) (io.ReadCloser, int64, error)
+	GetLenWriteCloser(string, int64) (io.WriteCloser, error)
+}
+
 type DssaMaker interface {
 	MakeDssa(args ...any) (Dssa, error)
 }

@@ -139,12 +139,37 @@ func (d *localFiles) GetReadCloser(path_ string) (io.ReadCloser, error) {
 	return os.Open(path_)
 }
 
+// GetLenReadCloser implements [dssa.DssaRwLen].
+func (d *localFiles) GetLenReadCloser(path_ string) (io.ReadCloser, int64, error) {
+	if err := common.FileNameIsSafe(path.Base(path_), d.crossOsSafe); err != nil {
+		return nil, 0, err
+	}
+	rf, err := os.Open(path_)
+	if err != nil {
+		return nil, 0, err
+	}
+	rfi, err := rf.Stat()
+	if err != nil {
+		return nil, 0, err
+	}
+	return rf, rfi.Size(), nil
+}
+
 // GetWriter implements [dssa.Dssa].
 func (d *localFiles) GetWriteCloser(path_ string) (io.WriteCloser, error) {
 	if err := common.FileNameIsSafe(path.Base(path_), d.crossOsSafe); err != nil {
 		return nil, err
 	}
 	return os.Create(path_)
+}
+
+// GetLenWriteCloser implements [dssa.DssaRwLen].
+func (d *localFiles) GetLenWriteCloser(path_ string, ln int64) (io.WriteCloser, error) {
+	wc, err := d.GetWriteCloser(path_)
+	if err != nil {
+		return nil, err
+	}
+	return makeLfLenWriter(ln, wc), nil
 }
 
 // Rm implements [dssa.Dssa].
@@ -163,7 +188,7 @@ func (d *localFiles) Symlink(old string, new_ string) error {
 	return os.Symlink(old, new_)
 }
 
-func MakeLocalFilesDssa() dssa.Dssa {
+func MakeLocalFilesDssa() dssa.DssaRwLen {
 	return &localFiles{}
 }
 
