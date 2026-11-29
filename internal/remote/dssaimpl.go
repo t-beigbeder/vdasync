@@ -143,6 +143,35 @@ func (s *dssaImpl) Checksum(ctx context.Context, aap *dssagrpc.AlgosAndPath) (*d
 	return &dssagrpc.Checksums{Checksums: cs}, nil
 }
 
+func (s *dssaImpl) Get(
+	gp *dssagrpc.Path, stream grpc.ServerStreamingServer[dssagrpc.PulledBlock]) error {
+	s.lgr.Debug("dssaImpl.Get...")
+	s.callStats <- "Get"
+	rc, err := s.dssa_.GetReadCloser(gp.Path)
+	if err != nil {
+		return err
+	}
+	defer rc.Close()
+	buffer := make([]byte, 32768)
+	for {
+		n, err := rc.Read(buffer)
+		if err != nil && err != io.EOF {
+			s.lgr.Debug("dssaImpl.Get", "err", err)
+			return err
+		}
+		s.callStats <- "Get.Send"
+		s.lgr.Debug("dssaImpl.Get", "Send", n, "read err", err)
+		sErr := stream.Send(&dssagrpc.PulledBlock{Data: buffer[0:n]})
+		if sErr != nil {
+			s.lgr.Debug("dssaImpl.Get: Send", "sErr", sErr)
+			return sErr
+		}
+		if err == io.EOF {
+			return nil
+		}
+	}
+}
+
 func (s *dssaImpl) Put(stream grpc.ClientStreamingServer[dssagrpc.PushedBlock, dssagrpc.Length]) error {
 	// client-side streaming
 	// gets a writer to Dssa
@@ -175,9 +204,18 @@ func (s *dssaImpl) Put(stream grpc.ClientStreamingServer[dssagrpc.PushedBlock, d
 			return err
 		}
 		if wc == nil {
-			s.lgr.Debug("dssaImpl.Put", "path", gpb.Path)
+			s.lgr.Debug("dssaImpl.Put", "path", gpb.Path, "ln", gpb.OptLen)
 			path_ = gpb.Path
-			if wc, err = s.dssa_.GetWriteCloser(gpb.Path); err != nil {
+			dssaRw, ok := s.dssa_.(dssa.DssaRwLen)
+			if gpb.OptLen >= 0 && !ok {
+				return errors.New("dss does not handle lengths on read/write")
+			}
+			if ok {
+				wc, err = dssaRw.GetLenWriteCloser(gpb.Path, gpb.OptLen)
+			} else {
+				wc, err = s.dssa_.GetWriteCloser(gpb.Path)
+			}
+			if err != nil {
 				return err
 			}
 			defer func() {
@@ -194,35 +232,6 @@ func (s *dssaImpl) Put(stream grpc.ClientStreamingServer[dssagrpc.PushedBlock, d
 			return err
 		}
 		written += int64(cw)
-	}
-}
-
-func (s *dssaImpl) Get(
-	gp *dssagrpc.Path, stream grpc.ServerStreamingServer[dssagrpc.PulledBlock]) error {
-	s.lgr.Debug("dssaImpl.Get...")
-	s.callStats <- "Get"
-	rc, err := s.dssa_.GetReadCloser(gp.Path)
-	if err != nil {
-		return err
-	}
-	defer rc.Close()
-	buffer := make([]byte, 32768)
-	for {
-		n, err := rc.Read(buffer)
-		if err != nil && err != io.EOF {
-			s.lgr.Debug("dssaImpl.Get", "err", err)
-			return err
-		}
-		s.callStats <- "Get.Send"
-		s.lgr.Debug("dssaImpl.Get", "Send", n, "read err", err)
-		sErr := stream.Send(&dssagrpc.PulledBlock{Data: buffer[0:n]})
-		if sErr != nil {
-			s.lgr.Debug("dssaImpl.Get: Send", "sErr", sErr)
-			return sErr
-		}
-		if err == io.EOF {
-			return nil
-		}
 	}
 }
 
