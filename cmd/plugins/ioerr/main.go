@@ -49,7 +49,7 @@ func RunIoErrPlugin() {
 		common.Fatal(lgr, fmt.Errorf("path.Base: %s: %v", exe, err))
 	}
 
-	dss := localfiles.MakeLocalFilesDssa()
+	lfDss := localfiles.MakeLocalFilesDssa()
 	ioeOpts := &proxy.IoErrOpts{
 		ResetOnNew:         *resetONFlag,
 		ListRate:           *listFlag,
@@ -65,7 +65,7 @@ func RunIoErrPlugin() {
 		RmRate:             *rmFlag,
 		SymlinkRate:        *symLinkFlag,
 	}
-	dss = proxy.MakeIoErrDss(lgr, dss, ioeOpts)
+	dss := proxy.MakeIoErrDss(lgr, lfDss, ioeOpts)
 
 	sop, err := cli.GetServerOrPluginTls(cf)
 	if err != nil {

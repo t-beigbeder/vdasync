@@ -29,8 +29,8 @@ const (
 	DataStorageSystem_Checksum_FullMethodName     = "/dssa.DataStorageSystem/Checksum"
 	DataStorageSystem_Mkdir_FullMethodName        = "/dssa.DataStorageSystem/Mkdir"
 	DataStorageSystem_SetStat_FullMethodName      = "/dssa.DataStorageSystem/SetStat"
-	DataStorageSystem_Put_FullMethodName          = "/dssa.DataStorageSystem/Put"
 	DataStorageSystem_Get_FullMethodName          = "/dssa.DataStorageSystem/Get"
+	DataStorageSystem_Put_FullMethodName          = "/dssa.DataStorageSystem/Put"
 	DataStorageSystem_Rm_FullMethodName           = "/dssa.DataStorageSystem/Rm"
 	DataStorageSystem_Symlink_FullMethodName      = "/dssa.DataStorageSystem/Symlink"
 )
@@ -49,8 +49,8 @@ type DataStorageSystemClient interface {
 	Checksum(ctx context.Context, in *AlgosAndPath, opts ...grpc.CallOption) (*Checksums, error)
 	Mkdir(ctx context.Context, in *DataEntry, opts ...grpc.CallOption) (*Empty, error)
 	SetStat(ctx context.Context, in *SetStatDataEntry, opts ...grpc.CallOption) (*Empty, error)
-	Put(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[PushedBlock, Length], error)
 	Get(ctx context.Context, in *Path, opts ...grpc.CallOption) (grpc.ServerStreamingClient[PulledBlock], error)
+	Put(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[PushedBlock, Length], error)
 	Rm(ctx context.Context, in *Path, opts ...grpc.CallOption) (*Empty, error)
 	Symlink(ctx context.Context, in *OldNewPaths, opts ...grpc.CallOption) (*Empty, error)
 }
@@ -163,22 +163,9 @@ func (c *dataStorageSystemClient) SetStat(ctx context.Context, in *SetStatDataEn
 	return out, nil
 }
 
-func (c *dataStorageSystemClient) Put(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[PushedBlock, Length], error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &DataStorageSystem_ServiceDesc.Streams[0], DataStorageSystem_Put_FullMethodName, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	x := &grpc.GenericClientStream[PushedBlock, Length]{ClientStream: stream}
-	return x, nil
-}
-
-// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type DataStorageSystem_PutClient = grpc.ClientStreamingClient[PushedBlock, Length]
-
 func (c *dataStorageSystemClient) Get(ctx context.Context, in *Path, opts ...grpc.CallOption) (grpc.ServerStreamingClient[PulledBlock], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &DataStorageSystem_ServiceDesc.Streams[1], DataStorageSystem_Get_FullMethodName, cOpts...)
+	stream, err := c.cc.NewStream(ctx, &DataStorageSystem_ServiceDesc.Streams[0], DataStorageSystem_Get_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -194,6 +181,19 @@ func (c *dataStorageSystemClient) Get(ctx context.Context, in *Path, opts ...grp
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type DataStorageSystem_GetClient = grpc.ServerStreamingClient[PulledBlock]
+
+func (c *dataStorageSystemClient) Put(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[PushedBlock, Length], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &DataStorageSystem_ServiceDesc.Streams[1], DataStorageSystem_Put_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[PushedBlock, Length]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type DataStorageSystem_PutClient = grpc.ClientStreamingClient[PushedBlock, Length]
 
 func (c *dataStorageSystemClient) Rm(ctx context.Context, in *Path, opts ...grpc.CallOption) (*Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
@@ -229,8 +229,8 @@ type DataStorageSystemServer interface {
 	Checksum(context.Context, *AlgosAndPath) (*Checksums, error)
 	Mkdir(context.Context, *DataEntry) (*Empty, error)
 	SetStat(context.Context, *SetStatDataEntry) (*Empty, error)
-	Put(grpc.ClientStreamingServer[PushedBlock, Length]) error
 	Get(*Path, grpc.ServerStreamingServer[PulledBlock]) error
+	Put(grpc.ClientStreamingServer[PushedBlock, Length]) error
 	Rm(context.Context, *Path) (*Empty, error)
 	Symlink(context.Context, *OldNewPaths) (*Empty, error)
 	mustEmbedUnimplementedDataStorageSystemServer()
@@ -273,11 +273,11 @@ func (UnimplementedDataStorageSystemServer) Mkdir(context.Context, *DataEntry) (
 func (UnimplementedDataStorageSystemServer) SetStat(context.Context, *SetStatDataEntry) (*Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetStat not implemented")
 }
-func (UnimplementedDataStorageSystemServer) Put(grpc.ClientStreamingServer[PushedBlock, Length]) error {
-	return status.Error(codes.Unimplemented, "method Put not implemented")
-}
 func (UnimplementedDataStorageSystemServer) Get(*Path, grpc.ServerStreamingServer[PulledBlock]) error {
 	return status.Error(codes.Unimplemented, "method Get not implemented")
+}
+func (UnimplementedDataStorageSystemServer) Put(grpc.ClientStreamingServer[PushedBlock, Length]) error {
+	return status.Error(codes.Unimplemented, "method Put not implemented")
 }
 func (UnimplementedDataStorageSystemServer) Rm(context.Context, *Path) (*Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method Rm not implemented")
@@ -486,13 +486,6 @@ func _DataStorageSystem_SetStat_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
-func _DataStorageSystem_Put_Handler(srv interface{}, stream grpc.ServerStream) error {
-	return srv.(DataStorageSystemServer).Put(&grpc.GenericServerStream[PushedBlock, Length]{ServerStream: stream})
-}
-
-// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type DataStorageSystem_PutServer = grpc.ClientStreamingServer[PushedBlock, Length]
-
 func _DataStorageSystem_Get_Handler(srv interface{}, stream grpc.ServerStream) error {
 	m := new(Path)
 	if err := stream.RecvMsg(m); err != nil {
@@ -503,6 +496,13 @@ func _DataStorageSystem_Get_Handler(srv interface{}, stream grpc.ServerStream) e
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type DataStorageSystem_GetServer = grpc.ServerStreamingServer[PulledBlock]
+
+func _DataStorageSystem_Put_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(DataStorageSystemServer).Put(&grpc.GenericServerStream[PushedBlock, Length]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type DataStorageSystem_PutServer = grpc.ClientStreamingServer[PushedBlock, Length]
 
 func _DataStorageSystem_Rm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(Path)
@@ -598,14 +598,14 @@ var DataStorageSystem_ServiceDesc = grpc.ServiceDesc{
 	},
 	Streams: []grpc.StreamDesc{
 		{
-			StreamName:    "Put",
-			Handler:       _DataStorageSystem_Put_Handler,
-			ClientStreams: true,
-		},
-		{
 			StreamName:    "Get",
 			Handler:       _DataStorageSystem_Get_Handler,
 			ServerStreams: true,
+		},
+		{
+			StreamName:    "Put",
+			Handler:       _DataStorageSystem_Put_Handler,
+			ClientStreams: true,
 		},
 	},
 	Metadata: "grpc/dssa.proto",

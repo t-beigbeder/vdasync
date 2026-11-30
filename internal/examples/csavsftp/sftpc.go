@@ -46,6 +46,19 @@ func (sf *sftpClient) GetReadCloser(path_ string) (io.ReadCloser, error) {
 	return &sftpReader{reader: rr, cb: func() { sf.sfcs <- sfc }}, nil
 }
 
+// GetLenReadCloser implements [dssa.Dssa].
+func (sf *sftpClient) GetLenReadCloser(path_ string) (io.ReadCloser, int64, error) {
+	de, err := sf.Stat(path_)
+	if err != nil {
+		return nil, 0, err
+	}
+	rc, err := sf.GetReadCloser(path_)
+	if err != nil {
+		return nil, 0, err
+	}
+	return rc, de.Size, nil
+}
+
 // GetWriteCloser implements [dssa.Dssa].
 func (sf *sftpClient) GetWriteCloser(path_ string) (io.WriteCloser, error) {
 	sfc := <-sf.sfcs
@@ -55,6 +68,17 @@ func (sf *sftpClient) GetWriteCloser(path_ string) (io.WriteCloser, error) {
 		return nil, err
 	}
 	return &sftpWriter{writer: wr, cb: func() { sf.sfcs <- sfc }}, nil
+}
+
+// GetLenWriteCloser implements [dssa.Dssa].
+func (sf *sftpClient) GetLenWriteCloser(path_ string, ln int64) (io.WriteCloser, error) {
+	sfc := <-sf.sfcs
+	wr, err := sfc.Create(path.Join(sf.root, path_))
+	if err != nil {
+		sf.sfcs <- sfc
+		return nil, err
+	}
+	return &sftpWriter{writer: wr, ln: ln, cb: func() { sf.sfcs <- sfc }}, nil
 }
 
 // List implements [dssa.Dssa].

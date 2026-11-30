@@ -78,7 +78,9 @@ type Dssa interface {
 	SetStat(_ *DataEntry, noPerm, noMtime bool) error
 	Checksum(algos, path_ string) (string, error)
 	GetReadCloser(string) (io.ReadCloser, error)
+	GetLenReadCloser(string) (io.ReadCloser, int64, error)
 	GetWriteCloser(string) (io.WriteCloser, error)
+	GetLenWriteCloser(string, int64) (io.WriteCloser, error)
 	Rm(string) error
 	Symlink(old, new_ string) error
 }

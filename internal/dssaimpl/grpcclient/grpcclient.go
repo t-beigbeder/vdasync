@@ -156,18 +156,22 @@ func (gc *grpcClient) Mkdir(de *dssa.DataEntry) error {
 	return err
 }
 
-// Stat implements [dssa.Dssa].
-func (gc *grpcClient) Stat(path_ string) (*dssa.DataEntry, error) {
-	gc.lgr.Debug("grpcClient.Stat", "de", path_)
-	if err := common.FileNameIsSafe(path.Base(path_), gc.crossOsSafe); err != nil {
-		return nil, err
-	}
+func (gc *grpcClient) doStat(path_ string) (*dssa.DataEntry, error) {
 	gd, err := gc.client.Stat(gc.ctx, &dssagrpc.Path{Path: path_})
 	if err != nil {
 		return nil, err
 	}
 	de := common.GrpcDte2DssDte(gd)
 	return de, de.Error
+}
+
+// Stat implements [dssa.Dssa].
+func (gc *grpcClient) Stat(path_ string) (*dssa.DataEntry, error) {
+	gc.lgr.Debug("grpcClient.Stat", "de", path_)
+	if err := common.FileNameIsSafe(path.Base(path_), gc.crossOsSafe); err != nil {
+		return nil, err
+	}
+	return gc.doStat(path_)
 }
 
 // SetStat implements [dssa.Dssa].
@@ -195,7 +199,7 @@ func (gc *grpcClient) Checksum(algos string, path_ string) (string, error) {
 	return gcs.Checksums, nil
 }
 
-// GetReader implements [dssa.Dssa].
+// GetReadCloser implements [dssa.Dssa].
 func (gc *grpcClient) GetReadCloser(path_ string) (io.ReadCloser, error) {
 	gc.lgr.Debug("grpcClient.GetReadCloser", "path", path_)
 	if err := common.FileNameIsSafe(path.Base(path_), gc.crossOsSafe); err != nil {
@@ -204,13 +208,34 @@ func (gc *grpcClient) GetReadCloser(path_ string) (io.ReadCloser, error) {
 	return &grpcReader{lgr: gc.lgr, gc: gc, path_: path_}, nil
 }
 
+// GetLenReadCloser implements [dssa.Dssa].
+func (gc *grpcClient) GetLenReadCloser(path_ string) (io.ReadCloser, int64, error) {
+	gc.lgr.Debug("grpcClient.GetLenReadCloser", "path", path_)
+	if err := common.FileNameIsSafe(path.Base(path_), gc.crossOsSafe); err != nil {
+		return nil, 0, err
+	}
+	de, err := gc.doStat(path_)
+	if err != nil {
+		return nil, 0, err
+	}
+	return &grpcReader{lgr: gc.lgr, gc: gc, path_: path_}, de.Size, nil
+}
+
 // GetWriter implements [dssa.Dssa].
 func (gc *grpcClient) GetWriteCloser(path_ string) (io.WriteCloser, error) {
 	gc.lgr.Debug("grpcClient.GetWriteCloser", "path", path_)
 	if err := common.FileNameIsSafe(path.Base(path_), gc.crossOsSafe); err != nil {
 		return nil, err
 	}
-	return &grpcWriter{lgr: gc.lgr, path_: path_, gc: gc}, nil
+	return &grpcWriter{lgr: gc.lgr, path_: path_, gc: gc, ln: -1}, nil
+}
+
+// GetLenWriteCloser implements [dssa.Dssa].
+func (gc *grpcClient) GetLenWriteCloser(path_ string, ln int64) (io.WriteCloser, error) {
+	if err := common.FileNameIsSafe(path.Base(path_), gc.crossOsSafe); err != nil {
+		return nil, err
+	}
+	return &grpcWriter{lgr: gc.lgr, path_: path_, gc: gc, ln: ln}, nil
 }
 
 // Symlink implements [dssa.Dssa].

@@ -632,68 +632,16 @@ func (x *Rights) GetExecute() bool {
 	return false
 }
 
-type PushedBlock struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Path          string                 `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
-	Data          []byte                 `protobuf:"bytes,2,opt,name=Data,proto3" json:"Data,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PushedBlock) Reset() {
-	*x = PushedBlock{}
-	mi := &file_grpc_dssa_proto_msgTypes[10]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PushedBlock) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PushedBlock) ProtoMessage() {}
-
-func (x *PushedBlock) ProtoReflect() protoreflect.Message {
-	mi := &file_grpc_dssa_proto_msgTypes[10]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PushedBlock.ProtoReflect.Descriptor instead.
-func (*PushedBlock) Descriptor() ([]byte, []int) {
-	return file_grpc_dssa_proto_rawDescGZIP(), []int{10}
-}
-
-func (x *PushedBlock) GetPath() string {
-	if x != nil {
-		return x.Path
-	}
-	return ""
-}
-
-func (x *PushedBlock) GetData() []byte {
-	if x != nil {
-		return x.Data
-	}
-	return nil
-}
-
 type PulledBlock struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Data          []byte                 `protobuf:"bytes,1,opt,name=Data,proto3" json:"Data,omitempty"`
+	Data          []byte                 `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PulledBlock) Reset() {
 	*x = PulledBlock{}
-	mi := &file_grpc_dssa_proto_msgTypes[11]
+	mi := &file_grpc_dssa_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -705,7 +653,7 @@ func (x *PulledBlock) String() string {
 func (*PulledBlock) ProtoMessage() {}
 
 func (x *PulledBlock) ProtoReflect() protoreflect.Message {
-	mi := &file_grpc_dssa_proto_msgTypes[11]
+	mi := &file_grpc_dssa_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -718,10 +666,70 @@ func (x *PulledBlock) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PulledBlock.ProtoReflect.Descriptor instead.
 func (*PulledBlock) Descriptor() ([]byte, []int) {
-	return file_grpc_dssa_proto_rawDescGZIP(), []int{11}
+	return file_grpc_dssa_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *PulledBlock) GetData() []byte {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+type PushedBlock struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Path          string                 `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
+	OptLen        int64                  `protobuf:"zigzag64,2,opt,name=opt_len,json=optLen,proto3" json:"opt_len,omitempty"`
+	Data          []byte                 `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PushedBlock) Reset() {
+	*x = PushedBlock{}
+	mi := &file_grpc_dssa_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PushedBlock) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PushedBlock) ProtoMessage() {}
+
+func (x *PushedBlock) ProtoReflect() protoreflect.Message {
+	mi := &file_grpc_dssa_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PushedBlock.ProtoReflect.Descriptor instead.
+func (*PushedBlock) Descriptor() ([]byte, []int) {
+	return file_grpc_dssa_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *PushedBlock) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *PushedBlock) GetOptLen() int64 {
+	if x != nil {
+		return x.OptLen
+	}
+	return 0
+}
+
+func (x *PushedBlock) GetData() []byte {
 	if x != nil {
 		return x.Data
 	}
@@ -952,12 +960,13 @@ const file_grpc_dssa_proto_rawDesc = "" +
 	"\x06Rights\x12\x12\n" +
 	"\x04read\x18\x01 \x01(\bR\x04read\x12\x14\n" +
 	"\x05write\x18\x02 \x01(\bR\x05write\x12\x18\n" +
-	"\aexecute\x18\x03 \x01(\bR\aexecute\"5\n" +
-	"\vPushedBlock\x12\x12\n" +
-	"\x04path\x18\x01 \x01(\tR\x04path\x12\x12\n" +
-	"\x04Data\x18\x02 \x01(\fR\x04Data\"!\n" +
+	"\aexecute\x18\x03 \x01(\bR\aexecute\"!\n" +
 	"\vPulledBlock\x12\x12\n" +
-	"\x04Data\x18\x01 \x01(\fR\x04Data\" \n" +
+	"\x04data\x18\x01 \x01(\fR\x04data\"N\n" +
+	"\vPushedBlock\x12\x12\n" +
+	"\x04path\x18\x01 \x01(\tR\x04path\x12\x17\n" +
+	"\aopt_len\x18\x02 \x01(\x12R\x06optLen\x12\x12\n" +
+	"\x04data\x18\x03 \x01(\fR\x04data\" \n" +
 	"\x06Length\x12\x16\n" +
 	"\x06length\x18\x01 \x01(\x03R\x06length\"\a\n" +
 	"\x05Empty\"\x1d\n" +
@@ -986,10 +995,10 @@ const file_grpc_dssa_proto_rawDesc = "" +
 	".dssa.Path\x1a\x0f.dssa.DataEntry\"\x00\x121\n" +
 	"\bChecksum\x12\x12.dssa.AlgosAndPath\x1a\x0f.dssa.Checksums\"\x00\x12'\n" +
 	"\x05Mkdir\x12\x0f.dssa.DataEntry\x1a\v.dssa.Empty\"\x00\x120\n" +
-	"\aSetStat\x12\x16.dssa.SetStatDataEntry\x1a\v.dssa.Empty\"\x00\x12*\n" +
-	"\x03Put\x12\x11.dssa.PushedBlock\x1a\f.dssa.Length\"\x00(\x01\x12(\n" +
+	"\aSetStat\x12\x16.dssa.SetStatDataEntry\x1a\v.dssa.Empty\"\x00\x12(\n" +
 	"\x03Get\x12\n" +
-	".dssa.Path\x1a\x11.dssa.PulledBlock\"\x000\x01\x12\x1f\n" +
+	".dssa.Path\x1a\x11.dssa.PulledBlock\"\x000\x01\x12*\n" +
+	"\x03Put\x12\x11.dssa.PushedBlock\x1a\f.dssa.Length\"\x00(\x01\x12\x1f\n" +
 	"\x02Rm\x12\n" +
 	".dssa.Path\x1a\v.dssa.Empty\"\x00\x12+\n" +
 	"\aSymlink\x12\x11.dssa.OldNewPaths\x1a\v.dssa.Empty\"\x00B\fZ\n" +
@@ -1019,8 +1028,8 @@ var file_grpc_dssa_proto_goTypes = []any{
 	(*DataEntry)(nil),        // 7: dssa.DataEntry
 	(*SetStatDataEntry)(nil), // 8: dssa.SetStatDataEntry
 	(*Rights)(nil),           // 9: dssa.Rights
-	(*PushedBlock)(nil),      // 10: dssa.PushedBlock
-	(*PulledBlock)(nil),      // 11: dssa.PulledBlock
+	(*PulledBlock)(nil),      // 10: dssa.PulledBlock
+	(*PushedBlock)(nil),      // 11: dssa.PushedBlock
 	(*Length)(nil),           // 12: dssa.Length
 	(*Empty)(nil),            // 13: dssa.Empty
 	(*Paths)(nil),            // 14: dssa.Paths
@@ -1048,8 +1057,8 @@ var file_grpc_dssa_proto_depIdxs = []int32{
 	4,  // 16: dssa.DataStorageSystem.Checksum:input_type -> dssa.AlgosAndPath
 	7,  // 17: dssa.DataStorageSystem.Mkdir:input_type -> dssa.DataEntry
 	8,  // 18: dssa.DataStorageSystem.SetStat:input_type -> dssa.SetStatDataEntry
-	10, // 19: dssa.DataStorageSystem.Put:input_type -> dssa.PushedBlock
-	2,  // 20: dssa.DataStorageSystem.Get:input_type -> dssa.Path
+	2,  // 19: dssa.DataStorageSystem.Get:input_type -> dssa.Path
+	11, // 20: dssa.DataStorageSystem.Put:input_type -> dssa.PushedBlock
 	2,  // 21: dssa.DataStorageSystem.Rm:input_type -> dssa.Path
 	3,  // 22: dssa.DataStorageSystem.Symlink:input_type -> dssa.OldNewPaths
 	13, // 23: dssa.DataStorageSystem.NewSession:output_type -> dssa.Empty
@@ -1062,8 +1071,8 @@ var file_grpc_dssa_proto_depIdxs = []int32{
 	5,  // 30: dssa.DataStorageSystem.Checksum:output_type -> dssa.Checksums
 	13, // 31: dssa.DataStorageSystem.Mkdir:output_type -> dssa.Empty
 	13, // 32: dssa.DataStorageSystem.SetStat:output_type -> dssa.Empty
-	12, // 33: dssa.DataStorageSystem.Put:output_type -> dssa.Length
-	11, // 34: dssa.DataStorageSystem.Get:output_type -> dssa.PulledBlock
+	10, // 33: dssa.DataStorageSystem.Get:output_type -> dssa.PulledBlock
+	12, // 34: dssa.DataStorageSystem.Put:output_type -> dssa.Length
 	13, // 35: dssa.DataStorageSystem.Rm:output_type -> dssa.Empty
 	13, // 36: dssa.DataStorageSystem.Symlink:output_type -> dssa.Empty
 	23, // [23:37] is the sub-list for method output_type

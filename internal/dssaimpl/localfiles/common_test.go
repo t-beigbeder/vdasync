@@ -53,6 +53,19 @@ func TestCopyEntry(t *testing.T) {
 	require.Equal(t, cs1, cs2)
 }
 
+func TestRwLenCopyEntry(t *testing.T) {
+	td := t.TempDir()
+	require.NoError(t, common.MakeTestFile(path.Join(td, "f1.txt"), 10*1024*1024))
+	dss := MakeLocalFilesDssa()
+	require.NoError(t, common.RwLenCopyEntry(dss, path.Join(td, "f1.txt"), path.Join(td, "f2.txt")))
+	cs1, err := common.FileChecksum(path.Join(td, "f1.txt"), "")
+	require.NoError(t, err)
+	cs2, err := common.FileChecksum(path.Join(td, "f2.txt"), "")
+	require.NoError(t, err)
+	require.NotZero(t, len(cs2))
+	require.Equal(t, cs1, cs2)
+}
+
 func TestChmod(t *testing.T) {
 	dss := MakeLocalFilesDssa()
 	td := t.TempDir()

@@ -76,6 +76,17 @@ func (ph *rateLimHandler) Handle(fcName string, args *ProxyHdlArgs) *ProxyHdlRes
 		ress.Err = ph.underlying.SetStat(args.De, args.NoPerm, args.NoMtime)
 	case "Checksum":
 		ress.ChSums, ress.Err = ph.underlying.Checksum(args.Algos, args.Path)
+	case "GetLenReadCloser":
+		ph.Ebl.PondeRtlThis(50, 0)
+		var (
+			urc io.ReadCloser
+			ln  int64
+		)
+		if urc, ln, ress.Err = ph.underlying.GetLenReadCloser(args.Path); ress.Err != nil {
+			break
+		}
+		ress.RC = makePReader(ph, urc)
+		ress.Ln = ln
 	case "GetReadCloser":
 		ph.Ebl.PondeRtlThis(50, 0)
 		var urc io.ReadCloser
@@ -98,6 +109,13 @@ func (ph *rateLimHandler) Handle(fcName string, args *ProxyHdlArgs) *ProxyHdlRes
 		ph.Ebl.PondeRtlThis(100, 0)
 		var uwc io.WriteCloser
 		if uwc, ress.Err = ph.underlying.GetWriteCloser(args.Path); ress.Err != nil {
+			break
+		}
+		ress.WC = makePWriter(ph, uwc)
+	case "GetLenWriteCloser":
+		ph.Ebl.PondeRtlThis(100, 0)
+		var uwc io.WriteCloser
+		if uwc, ress.Err = ph.underlying.GetLenWriteCloser(args.Path, args.Ln); ress.Err != nil {
 			break
 		}
 		ress.WC = makePWriter(ph, uwc)

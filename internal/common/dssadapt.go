@@ -140,6 +140,24 @@ func CopyEntry(dss dssa.Dssa, old, new_ string) error {
 	return wr.Close()
 }
 
+func RwLenCopyEntry(dss dssa.Dssa, old, new_ string) error {
+	rr, ln, err := dss.GetLenReadCloser(old)
+	if err != nil {
+		return err
+	}
+	defer rr.Close()
+	wr, err := dss.GetLenWriteCloser(new_, ln)
+	if err != nil {
+		return err
+	}
+	defer wr.Close()
+	_, err = io.Copy(wr, rr)
+	if err != nil {
+		return err
+	}
+	return wr.Close()
+}
+
 func ChmodRO(dss dssa.Dssa, path_ string) error {
 	de, err := dss.Stat(path_)
 	if err != nil {
