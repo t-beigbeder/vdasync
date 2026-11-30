@@ -23,8 +23,10 @@ test-cleansftp:	## go test clean sftp
 	go test -v -count=1 -run '^TestBasicSftpDryrunSynczer' ./internal/walker
 
 .PHONY: test-this
+test-this:	export OTVL_TEST_FULL = 1
+test-this: export GO_TEST_LOG_LEVEL = ERROR
 test-this:	## go test the application
-	go test -v -run TestSimpleSteps github.com/t-beigbeder/vdasync/internal/walker
+	go test -v -run '^Test' github.com/t-beigbeder/vdasync/internal/dssaimpl/sftpc
 
 .PHONY: build-this
 build-this:	## go build only this

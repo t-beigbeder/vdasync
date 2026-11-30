@@ -11,8 +11,8 @@ import (
 )
 
 type ProxyDssa interface {
-	dssa.Dssa
-	Underlying() dssa.Dssa
+	dssa.DssaRwLen
+	Underlying() dssa.DssaRwLen
 }
 
 type ProxyHdlArgs struct {
@@ -25,6 +25,7 @@ type ProxyHdlArgs struct {
 	Old       string
 	New       string
 	RC        io.ReadCloser
+	Ln        int64
 	WC        io.WriteCloser
 	Buf       []byte
 }
@@ -36,6 +37,7 @@ type ProxyHdlRess struct {
 	Des       []*dssa.DataEntry
 	De        *dssa.DataEntry
 	RC        io.ReadCloser
+	Ln        int64
 	WC        io.WriteCloser
 	ChSums    string
 	NRdWr     int
@@ -47,7 +49,7 @@ type ProxyHandler interface {
 
 type proxyDssa struct {
 	lgr        *slog.Logger
-	underlying dssa.Dssa
+	underlying dssa.DssaRwLen
 	handler    ProxyHandler
 }
 
@@ -135,9 +137,21 @@ func (pd *proxyDssa) GetReadCloser(path_ string) (io.ReadCloser, error) {
 	return ress.RC, ress.Err
 }
 
+// GetLenReadCloser implements [ProxyDssa].
+func (pd *proxyDssa) GetLenReadCloser(path_ string) (io.ReadCloser, int64, error) {
+	ress := pd.handler.Handle("GetLenReadCloser", &ProxyHdlArgs{Path: path_})
+	return ress.RC, ress.Ln, ress.Err
+}
+
 // GetWriteCloser implements [ProxyDssa].
 func (pd *proxyDssa) GetWriteCloser(path_ string) (io.WriteCloser, error) {
 	ress := pd.handler.Handle("GetWriteCloser", &ProxyHdlArgs{Path: path_})
+	return ress.WC, ress.Err
+}
+
+// GetWriteCloser implements [ProxyDssa].
+func (pd *proxyDssa) GetLenWriteCloser(path_ string, ln int64) (io.WriteCloser, error) {
+	ress := pd.handler.Handle("GetLenWriteCloser", &ProxyHdlArgs{Path: path_, Ln: ln})
 	return ress.WC, ress.Err
 }
 
@@ -154,7 +168,7 @@ func (pd *proxyDssa) Symlink(old string, new_ string) error {
 }
 
 // Underlying implements [ProxyDssa].
-func (pd *proxyDssa) Underlying() dssa.Dssa {
+func (pd *proxyDssa) Underlying() dssa.DssaRwLen {
 	return pd.underlying
 }
 
@@ -174,7 +188,9 @@ var _ grpcclient.GrpcClient = &proxyDssa{}
 var _ dssa.Dssa = &proxyDssa{}
 var _ dssa.SessionManager = &proxyDssa{}
 
-func MakeProxyDssa(lgr *slog.Logger, underlying dssa.Dssa, handler ProxyHandler) ProxyDssa {
+func MakeProxyDssa(
+	lgr *slog.Logger, underlying dssa.DssaRwLen, handler ProxyHandler,
+) ProxyDssa {
 	if handler == nil {
 		handler = &noOpHandler{lgr: lgr, underlying: underlying}
 	}

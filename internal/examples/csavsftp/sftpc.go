@@ -46,6 +46,19 @@ func (sf *sftpClient) GetReadCloser(path_ string) (io.ReadCloser, error) {
 	return &sftpReader{reader: rr, cb: func() { sf.sfcs <- sfc }}, nil
 }
 
+// GetLenReadCloser implements [dssa.DssaRwLen].
+func (sf *sftpClient) GetLenReadCloser(path_ string) (io.ReadCloser, int64, error) {
+	de, err := sf.Stat(path_)
+	if err != nil {
+		return nil, 0, err
+	}
+	rc, err := sf.GetReadCloser(path_)
+	if err != nil {
+		return nil, 0, err
+	}
+	return rc, de.Size, nil
+}
+
 // GetWriteCloser implements [dssa.Dssa].
 func (sf *sftpClient) GetWriteCloser(path_ string) (io.WriteCloser, error) {
 	sfc := <-sf.sfcs
@@ -55,6 +68,17 @@ func (sf *sftpClient) GetWriteCloser(path_ string) (io.WriteCloser, error) {
 		return nil, err
 	}
 	return &sftpWriter{writer: wr, cb: func() { sf.sfcs <- sfc }}, nil
+}
+
+// GetLenWriteCloser implements [dssa.Dssa].
+func (sf *sftpClient) GetLenWriteCloser(path_ string, ln int64) (io.WriteCloser, error) {
+	sfc := <-sf.sfcs
+	wr, err := sfc.Create(path.Join(sf.root, path_))
+	if err != nil {
+		sf.sfcs <- sfc
+		return nil, err
+	}
+	return &sftpWriter{writer: wr, ln: ln, cb: func() { sf.sfcs <- sfc }}, nil
 }
 
 // List implements [dssa.Dssa].
@@ -193,7 +217,7 @@ type SftpClientFactory func(user, address, identity, knownHostsFile string) (*sf
 
 func MakeCsAvSftpClientDssa(
 	user, address, identity, root string, concurrency int,
-	factory SftpClientFactory, knownHostsFile string) (dssa.Dssa, error) {
+	factory SftpClientFactory, knownHostsFile string) (dssa.DssaRwLen, error) {
 	sfcs := make(chan *sftp.Client, concurrency+1)
 	for i := 0; i <= concurrency; i++ {
 		sfc, err := factory(user, address, identity, knownHostsFile)
@@ -208,7 +232,7 @@ func MakeCsAvSftpClientDssa(
 type DssaMaker struct{}
 
 // MakeDssa implements [dssa.DssaMaker].
-func (dmk *DssaMaker) MakeDssa(args ...any) (dssa.Dssa, error) {
+func (dmk *DssaMaker) MakeDssa(args ...any) (dssa.DssaRwLen, error) {
 	if len(args) != 6 {
 		return nil, fmt.Errorf("csavsftp.MakeDssa: 6 arguments required, %d given", len(args))
 	}

@@ -90,5 +90,5 @@ type DssaRwLen interface {
 }
 
 type DssaMaker interface {
-	MakeDssa(args ...any) (Dssa, error)
+	MakeDssa(args ...any) (DssaRwLen, error)
 }

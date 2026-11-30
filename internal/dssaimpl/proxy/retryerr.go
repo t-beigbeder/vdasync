@@ -15,7 +15,7 @@ type RetryErrOpts struct {
 
 type retryErrHandler struct {
 	lgr        *slog.Logger
-	underlying dssa.Dssa
+	underlying dssa.DssaRwLen
 	opts       *RetryErrOpts
 }
 
@@ -88,6 +88,18 @@ func (ph *retryErrHandler) Handle(fcName string, args *ProxyHdlArgs) *ProxyHdlRe
 				ress.RC = makePReader(ph, urc)
 			}
 		})
+	case "GetLenReadCloser":
+		doUntil(func() {
+			var (
+				urc io.ReadCloser
+				ln  int64
+			)
+			urc, ln, ress.Err = ph.underlying.GetLenReadCloser(args.Path)
+			if ress.Err == nil {
+				ress.RC = makePReader(ph, urc)
+				ress.Ln = ln
+			}
+		})
 	case "Read":
 		doUntil(func() {
 			ress.NRdWr, ress.Err = args.RC.Read(args.Buf)
@@ -100,6 +112,14 @@ func (ph *retryErrHandler) Handle(fcName string, args *ProxyHdlArgs) *ProxyHdlRe
 		doUntil(func() {
 			var uwc io.WriteCloser
 			uwc, ress.Err = ph.underlying.GetWriteCloser(args.Path)
+			if ress.Err == nil {
+				ress.WC = makePWriter(ph, uwc)
+			}
+		})
+	case "GetLenWriteCloser":
+		doUntil(func() {
+			var uwc io.WriteCloser
+			uwc, ress.Err = ph.underlying.GetLenWriteCloser(args.Path, args.Ln)
 			if ress.Err == nil {
 				ress.WC = makePWriter(ph, uwc)
 			}
@@ -135,7 +155,7 @@ func (ph *retryErrHandler) Handle(fcName string, args *ProxyHdlArgs) *ProxyHdlRe
 	return ress
 }
 
-func MakeRetryErrHandler(lgr *slog.Logger, underlying dssa.Dssa, opts *RetryErrOpts) ProxyHandler {
+func MakeRetryErrHandler(lgr *slog.Logger, underlying dssa.DssaRwLen, opts *RetryErrOpts) ProxyHandler {
 	ph := &retryErrHandler{
 		lgr:        lgr,
 		underlying: underlying,
@@ -148,7 +168,9 @@ type retryeDssa struct {
 	*proxyDssa
 }
 
-func MakeRetryErrDss(lgr *slog.Logger, underlying dssa.Dssa, opts *RetryErrOpts) dssa.Dssa {
+func MakeRetryErrDss(
+	lgr *slog.Logger, underlying dssa.DssaRwLen, opts *RetryErrOpts,
+) dssa.DssaRwLen {
 	if opts == nil {
 		opts = &RetryErrOpts{}
 	}

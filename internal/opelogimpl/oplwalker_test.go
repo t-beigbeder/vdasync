@@ -58,7 +58,7 @@ type owTest struct {
 	csvName            string
 	std, ltd, ttd, ctd string
 	noGenSDs, noGenTDs bool
-	sDss, tDss         dssa.Dssa
+	sDss, tDss         dssa.DssaRwLen
 	sIoeOpts           *proxy.IoErrOpts
 	tIoeOpts           *proxy.IoErrOpts
 	noTestMarsh        bool

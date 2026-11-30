@@ -13,7 +13,7 @@ import (
 
 type rateLimHandler struct {
 	lgr        *slog.Logger
-	underlying dssa.Dssa
+	underlying dssa.DssaRwLen
 	Ebl        *common.EvBdwLter
 }
 
@@ -28,7 +28,7 @@ type RateLimProxyHandler interface {
 }
 
 type RateLimitedDss interface {
-	dssa.Dssa
+	dssa.DssaRwLen
 	GetEbl() *common.EvBdwLter
 }
 
@@ -76,6 +76,17 @@ func (ph *rateLimHandler) Handle(fcName string, args *ProxyHdlArgs) *ProxyHdlRes
 		ress.Err = ph.underlying.SetStat(args.De, args.NoPerm, args.NoMtime)
 	case "Checksum":
 		ress.ChSums, ress.Err = ph.underlying.Checksum(args.Algos, args.Path)
+	case "GetLenReadCloser":
+		ph.Ebl.PondeRtlThis(50, 0)
+		var (
+			urc io.ReadCloser
+			ln  int64
+		)
+		if urc, ln, ress.Err = ph.underlying.GetLenReadCloser(args.Path); ress.Err != nil {
+			break
+		}
+		ress.RC = makePReader(ph, urc)
+		ress.Ln = ln
 	case "GetReadCloser":
 		ph.Ebl.PondeRtlThis(50, 0)
 		var urc io.ReadCloser
@@ -98,6 +109,13 @@ func (ph *rateLimHandler) Handle(fcName string, args *ProxyHdlArgs) *ProxyHdlRes
 		ph.Ebl.PondeRtlThis(100, 0)
 		var uwc io.WriteCloser
 		if uwc, ress.Err = ph.underlying.GetWriteCloser(args.Path); ress.Err != nil {
+			break
+		}
+		ress.WC = makePWriter(ph, uwc)
+	case "GetLenWriteCloser":
+		ph.Ebl.PondeRtlThis(100, 0)
+		var uwc io.WriteCloser
+		if uwc, ress.Err = ph.underlying.GetLenWriteCloser(args.Path, args.Ln); ress.Err != nil {
 			break
 		}
 		ress.WC = makePWriter(ph, uwc)
@@ -133,7 +151,7 @@ func (ph *rateLimHandler) Handle(fcName string, args *ProxyHdlArgs) *ProxyHdlRes
 	return ress
 }
 
-func MakeRateLimHandler(lgr *slog.Logger, underlying dssa.Dssa, evFreq float64, bdw float64) RateLimProxyHandler {
+func MakeRateLimHandler(lgr *slog.Logger, underlying dssa.DssaRwLen, evFreq float64, bdw float64) RateLimProxyHandler {
 	rlh := &rateLimHandler{
 		lgr:        lgr,
 		underlying: underlying,
@@ -163,7 +181,7 @@ func (r *rlDssa) GetEbl() *common.EvBdwLter {
 	return r.rlh.GetEbl()
 }
 
-func MakeRateLimitedDss(lgr *slog.Logger, underlying dssa.Dssa, evr float64, bdw float64) RateLimitedDss {
+func MakeRateLimitedDss(lgr *slog.Logger, underlying dssa.DssaRwLen, evr float64, bdw float64) RateLimitedDss {
 	handler := MakeRateLimHandler(lgr, underlying, evr, bdw)
 	dss := &rlDssa{
 		proxyDssa: &proxyDssa{lgr: lgr, underlying: underlying, handler: handler},
