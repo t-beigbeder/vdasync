@@ -51,6 +51,7 @@ func (ose *oplStoredEntry) dssRead() (css string, err error) {
 func (ose *oplStoredEntry) dssCopyFile() (css string, err error) {
 	var (
 		rdr     io.ReadCloser
+		ln      int64
 		cr      common.ChecksumsReader
 		wrr     io.WriteCloser
 		written int64
@@ -58,9 +59,9 @@ func (ose *oplStoredEntry) dssCopyFile() (css string, err error) {
 	sOse := ose.ole.source
 	ose.detail("dss copyFile")
 	ose.updateTime = time.Now().Unix()
-	rdr, err = sOse.dss().GetReadCloser(sOse.fullPath())
+	rdr, ln, err = sOse.dss().GetLenReadCloser(sOse.fullPath())
 	if err != nil {
-		_ = ose.logErr("dss copyFile: GetReadCloser", err)
+		_ = ose.logErr("dss copyFile: GetLenReadCloser", err)
 		return
 	}
 	defer rdr.Close()
@@ -69,9 +70,9 @@ func (ose *oplStoredEntry) dssCopyFile() (css string, err error) {
 		_ = ose.logErr("dss copyFile: NewChecksumsReader", err)
 		return
 	}
-	wrr, err = ose.dss().GetWriteCloser(ose.fullPath())
+	wrr, err = ose.dss().GetLenWriteCloser(ose.fullPath(), ln)
 	if err != nil {
-		_ = ose.logErr("dss copyFile: GetWriteCloser", err)
+		_ = ose.logErr("dss copyFile: GetLenWriteCloser", err)
 		return
 	}
 	defer wrr.Close()
