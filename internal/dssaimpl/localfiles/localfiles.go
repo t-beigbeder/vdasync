@@ -1,7 +1,6 @@
 package localfiles
 
 import (
-	"errors"
 	"io"
 	"io/fs"
 	"os"
@@ -9,29 +8,22 @@ import (
 
 	"github.com/t-beigbeder/vdasync/dssa"
 	"github.com/t-beigbeder/vdasync/internal/common"
+	"github.com/t-beigbeder/vdasync/internal/dssaimpl/share"
 )
 
 type localFiles struct {
-	hasSession  bool
+	share.SessionManagerImpl
 	crossOsSafe bool
 }
 
 // NewSession implements [dssa.Dssa].
 func (d *localFiles) NewSession() error {
-	if d.hasSession {
-		return errors.New("localFiles: there is already an active session")
-	}
-	d.hasSession = true
-	return nil
+	return d.NewSessionTr()
 }
 
 // EndSession implements [dssa.Dssa].
 func (d *localFiles) EndSession() error {
-	if !d.hasSession {
-		return errors.New("localFiles: no active session")
-	}
-	d.hasSession = false
-	return nil
+	return d.EndSessionTr()
 }
 
 // IsGrpcClient implements [dssa.Dssa].
@@ -147,12 +139,37 @@ func (d *localFiles) GetReadCloser(path_ string) (io.ReadCloser, error) {
 	return os.Open(path_)
 }
 
+// GetLenReadCloser implements [dssa.Dssa].
+func (d *localFiles) GetLenReadCloser(path_ string) (io.ReadCloser, int64, error) {
+	if err := common.FileNameIsSafe(path.Base(path_), d.crossOsSafe); err != nil {
+		return nil, 0, err
+	}
+	rf, err := os.Open(path_)
+	if err != nil {
+		return nil, 0, err
+	}
+	rfi, err := rf.Stat()
+	if err != nil {
+		return nil, 0, err
+	}
+	return rf, rfi.Size(), nil
+}
+
 // GetWriter implements [dssa.Dssa].
 func (d *localFiles) GetWriteCloser(path_ string) (io.WriteCloser, error) {
 	if err := common.FileNameIsSafe(path.Base(path_), d.crossOsSafe); err != nil {
 		return nil, err
 	}
 	return os.Create(path_)
+}
+
+// GetLenWriteCloser implements [dssa.Dssa].
+func (d *localFiles) GetLenWriteCloser(path_ string, ln int64) (io.WriteCloser, error) {
+	wc, err := d.GetWriteCloser(path_)
+	if err != nil {
+		return nil, err
+	}
+	return makeLfLenWriter(ln, wc), nil
 }
 
 // Rm implements [dssa.Dssa].
@@ -174,3 +191,5 @@ func (d *localFiles) Symlink(old string, new_ string) error {
 func MakeLocalFilesDssa() dssa.Dssa {
 	return &localFiles{}
 }
+
+var _ dssa.SessionManager = &localFiles{}

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"os/exec"
 	"path"
 	"strings"
 	"testing"
@@ -26,8 +27,8 @@ type owTest struct {
 	ctx                string
 	unSkipped          bool
 	lgr                *slog.Logger
-	ftgen              func(root string) error
-	ftupd              func(root string) error
+	ftgen              func(root string, owt *owTest) error
+	ftupd              func(root string, owt *owTest) error
 	conc               int
 	oplTi              *opelog.ToolInformation
 	owo                *config.OpeLogOptionsType
@@ -36,18 +37,24 @@ type owTest struct {
 	session1           string
 	session2           string
 	inventory          string
+	hasPbfOplm         bool
+	hasVlq             bool
 	hasPreDryrun       bool
 	hasLoadInv         bool
 	hasNoExpCsv        bool
 	hasNoRm            bool
 	hasNoCheck         bool
+	exclRegs           []string
 	restartCb          func(phase string, count int) bool
+	rsyncVerif         bool
 	hasNoPhase2        bool
 	hasNoExpCsv2       bool
 	allowReadPhase2    bool
+	allowRemovePhase2  bool
 	hasNoPhase4        bool
 	hasNoExpCsv4       bool
 	allowReadPhase4    bool
+	allowRemovePhase4  bool
 	csvName            string
 	std, ltd, ttd, ctd string
 	noGenSDs, noGenTDs bool
@@ -63,39 +70,77 @@ type owTest struct {
 	deferred func()
 }
 
-var ftGenTiny = func(root string) error {
+var ftGenTiny = func(root string, owt *owTest) error {
 	return common.FileTreeGenerate(root, 5, 20, 1, 1024, false, 2)
 }
 
-var ftGenSmall = func(root string) error {
+var ftGenSmall = func(root string, owt *owTest) error {
 	return common.FileTreeGenerate(root, 20, 600, 2, 1024, false, 2)
 }
 
-var ftGenMedium = func(root string) error {
+var ftGenMedium = func(root string, owt *owTest) error {
 	return common.FileTreeGenerate(root, 100, 3000, 2, 4096, false, 2)
 }
 
-var ftGenAugTiny = func(root string) error {
+var ftGenAugTiny = func(root string, owt *owTest) error {
 	_, _, err := walker.PrepareAugmentedTestFilesTree(root, 5, 20, 16, 1024)
 	return err
 }
 
-var ftUpdAugTiny = func(root string) error {
+var ftUpdAugTiny = func(root string, owt *owTest) error {
 	_, _, err := walker.UpdateAugmentedTestFilesTree(root, 3, 7, 2, 1027)
 	return err
 }
 
-var ftGenAugSmall = func(root string) error {
+var ftUpdAugTinyAfterSec = func(root string, owt *owTest) error {
+	time.Sleep(time.Second)
+	_, _, err := walker.UpdateAugmentedTestFilesTree(root, 3, 7, 2, 1027)
+	return err
+}
+
+var ftGenIrregTiny = func(root string, owt *owTest) error {
+	_, _, err := walker.PrepareAugmentedTestFilesTree(root, 5, 20, 16, 1024)
+	if err != nil {
+		return err
+	}
+	if err := MakeSocket(path.Join(root, "dau/dAddFiles"), "ftGenIrregTiny1.socket"); err != nil {
+		return err
+	}
+	return err
+}
+
+var ftGenAugSmall = func(root string, owt *owTest) error {
 	_, _, err := walker.PrepareAugmentedTestFilesTree(root, 7, 100, 16, 1024)
 	return err
 }
 
-var ftUpdAugSmall = func(root string) error {
+var ftUpdAugSmall = func(root string, owt *owTest) error {
 	_, _, err := walker.UpdateAugmentedTestFilesTree(root, 5, 10, 3, 1027)
 	return err
 }
 
-var ftUpdNoop = func(root string) error { return nil }
+var ftGenSimple = func(root string, owt *owTest) error {
+	return common.MakeSimpleTestFilesTree(root)
+}
+
+var ftUpdSimple = func(root string, owt *owTest) error {
+	return common.UpdateSimpleTestsFilesTree(root)
+}
+
+var ftGenSTSimple = func(root string, owt *owTest) error {
+	if err := common.MakeSimpleTestFilesTree(root); err != nil {
+		return err
+	}
+	if err := owt.autoSync(); err != nil {
+		return err
+	}
+	if err := common.UpdateSimpleTestsFilesTree(root); err != nil {
+		return err
+	}
+	return nil
+}
+
+var ftUpdNoop = func(root string, owt *owTest) error { return nil }
 
 func (owt *owTest) invImport() error {
 	if !owt.hasLoadInv {
@@ -124,17 +169,52 @@ func (owt *owTest) invImport() error {
 	return nil
 }
 
+func (owt *owTest) autoSync() error {
+	oplm, err := MakeM2fManager(owt.lgr, "", 0)
+	if err != nil {
+		return err
+	}
+	if err = oplm.Create(owt.std, owt.ttd); err != nil {
+		return err
+	}
+	ow := NewOplWalker(
+		owt.lgr, 0, nil, oplm,
+		&opelog.ToolInformation{CmdLine: "TestAutoSession"},
+		&config.OpeLogOptionsType{
+			SyncOptionsType: config.SyncOptionsType{
+				Check: true,
+			},
+			Goal:            "update",
+			NoInvCheck:      true,
+			ResetMilTimeout: 250,
+		},
+		localfiles.MakeLocalFilesDssa(), localfiles.MakeLocalFilesDssa(),
+		owt.std, owt.ttd, "", "",
+	)
+	if err = ow.Run(); err != nil {
+		return err
+	}
+	return nil
+}
+
 func (owt *owTest) makeOplm() (err error) {
 	if owt.oplm == nil {
-		if owt.oplm, err = MakeM2fManager(owt.lgr, path.Join(owt.ltd, "m2f.opl"), 0); err != nil {
-			return
+		if owt.hasPbfOplm {
+			os.Mkdir(path.Join(owt.ltd, "pbf"), 0750)
+			if owt.oplm, err = MakePbfManager(owt.lgr, path.Join(owt.ltd, "pbf", "m2f.pbf"), 0); err != nil {
+				return
+			}
+		} else {
+			if owt.oplm, err = MakeM2fManager(owt.lgr, path.Join(owt.ltd, "m2f.pbf"), 0); err != nil {
+				return
+			}
+			oplmi, ok := owt.oplm.(*m2fOplMng)
+			if !ok {
+				err = errors.New("not an *m2fOplMng")
+				return
+			}
+			oplmi.testMarsh = !owt.noTestMarsh
 		}
-		oplmi, ok := owt.oplm.(*m2fOplMng)
-		if !ok {
-			err = errors.New("not an *m2fOplMng")
-			return
-		}
-		oplmi.testMarsh = !owt.noTestMarsh
 		if err = owt.oplm.Create(owt.std, owt.ttd); err != nil {
 			return
 		}
@@ -153,6 +233,16 @@ func (owt *owTest) makeOplm() (err error) {
 			}
 		}
 		if err = owt.oplm.Close(); err != nil {
+			return
+		}
+	}
+	return
+}
+
+func (owt *owTest) makeOplq() (err error) {
+	if owt.hasVlq {
+		os.Mkdir(path.Join(owt.ltd, "vlq"), 0750)
+		if owt.oplq, err = MakeVeryLongQueue(owt.lgr, path.Join(owt.ltd, "vlq"), 10000); err != nil {
 			return
 		}
 	}
@@ -216,7 +306,7 @@ func (owt *owTest) commonSetup() (err error) {
 		ctx = "makeOplm"
 		return
 	}
-	if err = owt.ftgen(owt.std); err != nil {
+	if err = owt.ftgen(owt.std, owt); err != nil {
 		ctx = "ftgen"
 		return
 	}
@@ -226,6 +316,12 @@ func (owt *owTest) commonSetup() (err error) {
 	}
 	if owt.owo.Goal == "" {
 		owt.owo.Goal = "update"
+	}
+	if len(owt.exclRegs) > 0 {
+		owt.owo.SyncOptionsType.ExclListPath = path.Join(owt.ltd, "excl.txt")
+		if err := common.Lines2file(owt.exclRegs, owt.owo.SyncOptionsType.ExclListPath); err != nil {
+			return err
+		}
 	}
 
 	// WARN: not fully reliable, could become flaky on low resource dev env
@@ -289,21 +385,72 @@ func (owt *owTest) newOplWalker(session, inventory string) OplWalker {
 	}
 	return NewOplWalker(
 		owt.lgr.With("test", owt.label).With("ctx", owt.ctx), owt.conc,
-		nil, owt.oplm,
+		owt.oplq, owt.oplm,
 		owt.oplTi, owt.owo,
 		owt.sDss, owt.tDss, owt.std, owt.ttd,
 		session, inventory,
 	)
 }
 
-func (owt *owTest) checkStats(stats *opelog.ComputedStats, allowRead bool) bool {
+func (owt *owTest) checkStats(stats *opelog.ComputedStats, allowRead, allowRemove bool) (res bool) {
 	if !stats.IsSet(true) {
 		return true
 	}
 	if !allowRead {
-		return false
+		return
 	}
-	return stats.Create.Number+stats.Update.Number+stats.Remove.Number+stats.MetaChange.Number+stats.Error.Number == 0
+	if !allowRemove {
+		res = stats.Create.Number+stats.Update.Number+stats.Remove.Number+stats.MetaChange.Number+stats.Error.Number == 0
+	} else {
+		res = stats.Create.Number+stats.Update.Number+stats.MetaChange.Number+stats.Error.Number == 0
+	}
+	return
+}
+
+func (owt *owTest) tarTestDirs(baseCtx string) {
+	cmd := exec.Command("tar", "cf", path.Join(os.TempDir(), fmt.Sprintf("%s-%s.tar", owt.t.Name(), baseCtx)), path.Dir(owt.std))
+	owt.lgr.Info("tarTestDirs", "cmd", cmd)
+	if err := cmd.Run(); err != nil {
+		owt.lgr.Error("tarTestDirs", "cmd", cmd)
+		return
+	}
+}
+
+func (owt *owTest) expTestDirsCsv(baseCtx string) {
+	owt.lgr.Info("expTestDirsCsv", "export", fmt.Sprintf("%s-%s-si.csv", owt.t.Name(), baseCtx))
+	if err := InventoryCsvExport(owt.std, path.Join(os.TempDir(), fmt.Sprintf("%s-%s-si.csv", owt.t.Name(), baseCtx)), "md5"); err != nil {
+		owt.lgr.Error("expTestDirsCsv", "err", err)
+		return
+	}
+	owt.lgr.Info("expTestDirsCsv", "export", fmt.Sprintf("%s-%s-ti.csv", owt.t.Name(), baseCtx))
+	if err := InventoryCsvExport(owt.ttd, path.Join(os.TempDir(), fmt.Sprintf("%s-%s-ti.csv", owt.t.Name(), baseCtx)), "md5"); err != nil {
+		owt.lgr.Error("expTestDirsCsv", "err", err)
+		return
+	}
+}
+
+func (owt *owTest) verifWithRsync(baseCtx string) error {
+	var (
+		out  strings.Builder
+		serr strings.Builder
+	)
+	cmd := exec.Command("rsync", "-i", "--partial", "-rlptD", "--delete", "-c", "--dry-run", owt.std+"/", owt.ttd)
+	cmd.Stdout = &out
+	cmd.Stderr = &serr
+	owt.lgr.Info("verifWithRsync", "cmd", cmd.String())
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("cmd %s err %s", cmd, serr.String())
+	}
+	sOut := out.String()
+	sPossible := ".d..t...... ./\n.d..t...... ./\n"
+	lines := strings.Split(sOut, "\n")
+	if sOut != sPossible && (len(lines) > 1 || (len(lines) == 1 && lines[0] != "")) {
+		fmt.Printf("verifWithRsync:\n%s", sOut)
+		owt.tarTestDirs(baseCtx)
+		owt.expTestDirsCsv(baseCtx)
+		return fmt.Errorf("rsync output %d", len(sOut))
+	}
+	return nil
 }
 
 func (owt *owTest) walkStatsCsv(baseCtx string, session, inventory string) (ctx string, stats *opelog.ComputedStats, err error) {
@@ -313,6 +460,10 @@ func (owt *owTest) walkStatsCsv(baseCtx string, session, inventory string) (ctx 
 		}
 	}()
 	owt.ctx = baseCtx
+	if err = owt.makeOplq(); err != nil {
+		ctx = "makeOplq"
+		return
+	}
 	ow := owt.newOplWalker(session, inventory)
 	if err = owt.sDss.NewSession(); err != nil {
 		ctx = "sDssNewSession"
@@ -393,13 +544,21 @@ func (owt *owTest) runOwTest() (err error) {
 
 	// phase2: dryrun
 	if !owt.hasNoPhase2 {
+		if owt.rsyncVerif {
+			time.Sleep(time.Second)
+			if err = owt.verifWithRsync("phase2"); err != nil {
+				ctx = "phase2"
+				err = fmt.Errorf("verifWithRsync: %s", err)
+				return
+			}
+		}
 		time.Sleep(time.Millisecond)
 		owt.owo.Dryrun = true
 		owt.owo.KeepCached = true // to compare w/o resetting state
 		if ctx, stats, err = owt.walkStatsCsv("phase2", owt.session1, owt.inventory); err != nil {
 			return
 		}
-		if !owt.checkStats(stats, owt.allowReadPhase2) {
+		if !owt.checkStats(stats, owt.allowReadPhase2, owt.allowRemovePhase2) {
 			ctx = "phase2"
 			err = errors.New("stats is set")
 			return
@@ -416,7 +575,7 @@ func (owt *owTest) runOwTest() (err error) {
 		owt.owo.Dryrun = false
 		owt.owo.KeepCached = false
 		owt.owo.Rm = !owt.hasNoRm
-		if err = owt.ftupd(owt.std); err != nil {
+		if err = owt.ftupd(owt.std, nil); err != nil {
 			ctx = "ftupd"
 			return
 		}
@@ -437,13 +596,21 @@ func (owt *owTest) runOwTest() (err error) {
 
 	// phase4: dryrun for phase3 if applicable
 	if owt.ftupd != nil && !owt.hasNoPhase4 {
+		if owt.rsyncVerif {
+			time.Sleep(time.Second)
+			if err = owt.verifWithRsync("phase4"); err != nil {
+				ctx = "phase4"
+				err = fmt.Errorf("verifWithRsync: %s", err)
+				return
+			}
+		}
 		time.Sleep(time.Millisecond)
 		owt.owo.Dryrun = true
 		owt.owo.KeepCached = true
 		if ctx, stats, err = owt.walkStatsCsv("phase4", owt.session1, owt.inventory); err != nil {
 			return
 		}
-		if !owt.checkStats(stats, owt.allowReadPhase4) {
+		if !owt.checkStats(stats, owt.allowReadPhase4, owt.allowRemovePhase4) {
 			ctx = "phase4"
 			err = errors.New("stats is set")
 		}
@@ -477,12 +644,14 @@ func custTestNoKeepCached(owt *owTest) (err error) {
 	// phase2: dryrun
 	time.Sleep(time.Millisecond)
 	owt.owo.Dryrun = true
+	owt.owo.KeepCached = true
 	if ctx, stats, err = owt.walkStatsCsv("phase2", owt.session1, owt.inventory); err != nil {
 		return
 	}
 
 	// phase1bis: again
 	time.Sleep(time.Millisecond)
+	owt.owo.KeepCached = false
 	owt.owo.Dryrun = false
 	if ctx, stats, err = owt.walkStatsCsv("phase1bis", owt.session1, owt.inventory); err != nil {
 		return
@@ -495,7 +664,7 @@ func custTestNoKeepCached(owt *owTest) (err error) {
 	if ctx, stats, err = owt.walkStatsCsv("phase2bis", owt.session1, owt.inventory); err != nil {
 		return
 	}
-	if !owt.checkStats(stats, owt.allowReadPhase2) {
+	if !owt.checkStats(stats, owt.allowReadPhase2, owt.allowRemovePhase2) {
 		ctx = "phase2bis"
 		err = errors.New("stats is set")
 	}
@@ -532,7 +701,7 @@ func custTestNewSession(owt *owTest) (err error) {
 		if ctx, stats, err = owt.walkStatsCsv("phase2", owt.session1, owt.inventory); err != nil {
 			return
 		}
-		if !owt.checkStats(stats, owt.allowReadPhase2) {
+		if !owt.checkStats(stats, owt.allowReadPhase2, owt.allowRemovePhase2) {
 			ctx = "phase2"
 			err = errors.New("stats is set")
 			return
@@ -544,6 +713,7 @@ func custTestNewSession(owt *owTest) (err error) {
 	if goal != "" {
 		owt.owo.Goal = goal
 	}
+	owt.owo.Dryrun = false
 	if ctx, _, err = owt.walkStatsCsv("phase3", owt.session2, owt.inventory); err != nil {
 		return
 	}
@@ -555,7 +725,7 @@ func custTestNewSession(owt *owTest) (err error) {
 	if ctx, stats, err = owt.walkStatsCsv("phase4", owt.session1, owt.inventory); err != nil {
 		return
 	}
-	if !owt.checkStats(stats, owt.allowReadPhase4) {
+	if !owt.checkStats(stats, owt.allowReadPhase4, owt.allowRemovePhase4) {
 		ctx = "phase4"
 		err = errors.New("stats is set")
 	}
@@ -621,12 +791,14 @@ func TestManyOplWalkers(t *testing.T) {
 			allowReadPhase2: true,
 		},
 		{
-			label:           "update - increment - c4 aug small",
-			ftgen:           ftGenAugSmall,
-			ftupd:           ftUpdAugSmall,
-			conc:            4,
-			allowReadPhase2: true,
-			allowReadPhase4: true,
+			label:             "update - increment - c4 aug small",
+			ftgen:             ftGenAugSmall,
+			ftupd:             ftUpdAugSmall,
+			conc:              4,
+			allowReadPhase2:   true,
+			allowRemovePhase2: true,
+			allowReadPhase4:   true,
+			allowRemovePhase4: true,
 		},
 		{
 			label:           "update - nocheck noop-increment",
@@ -716,6 +888,69 @@ func TestManyOplWalkers(t *testing.T) {
 			allowReadPhase4: true,
 			session2:        "ses2",
 			custoTest:       custTestNewSession,
+		},
+		{
+			label: "update - irreg and ingnore tiny",
+			ftgen: ftGenIrregTiny,
+			owo: &config.OpeLogOptionsType{
+				SyncOptionsType: config.SyncOptionsType{IgnoreIrreg: true},
+			},
+			exclRegs:        []string{"^dau/dAddFiles/dStay/dAddFiles/fRemoved.dat$", "^dau/dAddFiles/dStay/dLinks/"},
+			allowReadPhase2: true,
+		},
+		{
+			label:             "update - tiny - rsync verified",
+			ftgen:             ftGenAugTiny,
+			ftupd:             ftUpdAugTinyAfterSec,
+			rsyncVerif:        true,
+			allowReadPhase2:   true,
+			allowRemovePhase2: true,
+			allowReadPhase4:   true,
+			allowRemovePhase4: true,
+		},
+		{
+			label:             "update - simple - rsync verified",
+			ftgen:             ftGenSimple,
+			ftupd:             ftUpdSimple,
+			rsyncVerif:        true,
+			allowReadPhase2:   true,
+			allowRemovePhase2: true,
+			allowReadPhase4:   true,
+			allowRemovePhase4: true,
+		},
+		{
+			label:             "update - simple - presync - rsyncVerif",
+			ftgen:             ftGenSTSimple,
+			allowReadPhase2:   true,
+			allowRemovePhase2: true,
+			allowReadPhase4:   true,
+			rsyncVerif:        true,
+			owo: &config.OpeLogOptionsType{
+				SyncOptionsType: config.SyncOptionsType{Rm: true},
+			},
+		},
+		{
+			label:             "update - increment - c4 aug small - pbf",
+			ftgen:             ftGenAugSmall,
+			ftupd:             ftUpdAugSmall,
+			conc:              4,
+			hasPbfOplm:        true,
+			allowReadPhase2:   true,
+			allowRemovePhase2: true,
+			allowReadPhase4:   true,
+			allowRemovePhase4: true,
+		},
+		{
+			label:             "update - increment - c4 aug small - pbf - vlq",
+			ftgen:             ftGenAugSmall,
+			ftupd:             ftUpdAugSmall,
+			conc:              4,
+			hasPbfOplm:        true,
+			hasVlq:            true,
+			allowReadPhase2:   true,
+			allowRemovePhase2: true,
+			allowReadPhase4:   true,
+			allowRemovePhase4: true,
 		},
 	}
 

@@ -7,16 +7,22 @@ option go_package = "./dssagrpc";
 service DataStorageSystem {
 	rpc NewSession(Empty) returns (Empty) {}
 	rpc EndSession(Empty) returns (Empty) {}
+	rpc OpenSession(Empty) returns (SessionId) {}
+	rpc CloseSession(SessionId) returns (Empty) {}
     rpc DssInfo(Empty) returns (DssInfoMT) {}
     rpc List(Path) returns (DataEntries) {}
     rpc Stat(Path) returns (DataEntry) {}
     rpc Checksum(AlgosAndPath) returns (Checksums) {}
     rpc Mkdir(DataEntry) returns (Empty) {}
     rpc SetStat(SetStatDataEntry) returns (Empty) {}
-    rpc Put(stream PushedBlock) returns (Length) {}
     rpc Get(Path) returns (stream PulledBlock) {}
+    rpc Put(stream PushedBlock) returns (Length) {}
     rpc Rm(Path) returns (Empty) {}
     rpc Symlink(OldNewPaths) returns (Empty) {}
+}
+
+message SessionId {
+    int32 id = 1;
 }
 
 message DssInfoMT {
@@ -79,13 +85,14 @@ message Rights {
     bool execute = 3;
 }
 
-message PushedBlock {
-    string path = 1;
-    bytes Data = 2;
+message PulledBlock {
+    bytes data = 1;
 }
 
-message PulledBlock {
-    bytes Data = 1;
+message PushedBlock {
+    string path = 1;
+    sint64 opt_len = 2;
+    bytes data = 3;
 }
 
 message Length {

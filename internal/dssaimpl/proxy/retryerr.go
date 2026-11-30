@@ -1,6 +1,7 @@
 package proxy
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -36,6 +37,27 @@ func (ph *retryErrHandler) Handle(fcName string, args *ProxyHdlArgs) *ProxyHdlRe
 		ph.lgr.Debug("retry failed", "fcName", fcName, "err", ress.Err.Error(), "max", ph.opts.max+1)
 	}
 	switch fcName {
+	case "OpenSession":
+		smds, ok := ph.underlying.(dssa.SessionManager)
+		if !ok {
+			ress.Err = errors.New("underlying is not SessionManager")
+		} else {
+			ress.SessionId, ress.Err = smds.OpenSession()
+		}
+	case "CloseSession":
+		smds, ok := ph.underlying.(dssa.SessionManager)
+		if !ok {
+			ress.Err = errors.New("underlying is not SessionManager")
+		} else {
+			ress.Err = smds.CloseSession(args.SessionId)
+		}
+	case "SessionsNumber":
+		smds, ok := ph.underlying.(dssa.SessionManager)
+		if !ok {
+			ress.Err = errors.New("underlying is not SessionManager")
+		} else {
+			ress.Number = smds.SessionsNumber()
+		}
 	case "NewSession":
 		ress.Err = ph.underlying.NewSession()
 	case "EndSession":
@@ -66,6 +88,18 @@ func (ph *retryErrHandler) Handle(fcName string, args *ProxyHdlArgs) *ProxyHdlRe
 				ress.RC = makePReader(ph, urc)
 			}
 		})
+	case "GetLenReadCloser":
+		doUntil(func() {
+			var (
+				urc io.ReadCloser
+				ln  int64
+			)
+			urc, ln, ress.Err = ph.underlying.GetLenReadCloser(args.Path)
+			if ress.Err == nil {
+				ress.RC = makePReader(ph, urc)
+				ress.Ln = ln
+			}
+		})
 	case "Read":
 		doUntil(func() {
 			ress.NRdWr, ress.Err = args.RC.Read(args.Buf)
@@ -78,6 +112,14 @@ func (ph *retryErrHandler) Handle(fcName string, args *ProxyHdlArgs) *ProxyHdlRe
 		doUntil(func() {
 			var uwc io.WriteCloser
 			uwc, ress.Err = ph.underlying.GetWriteCloser(args.Path)
+			if ress.Err == nil {
+				ress.WC = makePWriter(ph, uwc)
+			}
+		})
+	case "GetLenWriteCloser":
+		doUntil(func() {
+			var uwc io.WriteCloser
+			uwc, ress.Err = ph.underlying.GetLenWriteCloser(args.Path, args.Ln)
 			if ress.Err == nil {
 				ress.WC = makePWriter(ph, uwc)
 			}
@@ -126,7 +168,9 @@ type retryeDssa struct {
 	*proxyDssa
 }
 
-func MakeRetryErrDss(lgr *slog.Logger, underlying dssa.Dssa, opts *RetryErrOpts) dssa.Dssa {
+func MakeRetryErrDss(
+	lgr *slog.Logger, underlying dssa.Dssa, opts *RetryErrOpts,
+) dssa.Dssa {
 	if opts == nil {
 		opts = &RetryErrOpts{}
 	}

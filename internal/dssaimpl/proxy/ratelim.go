@@ -1,6 +1,7 @@
 package proxy
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -36,6 +37,27 @@ var _ RateLimProxyHandler = &rateLimHandler{}
 func (ph *rateLimHandler) Handle(fcName string, args *ProxyHdlArgs) *ProxyHdlRess {
 	ress := &ProxyHdlRess{}
 	switch fcName {
+	case "OpenSession":
+		smds, ok := ph.underlying.(dssa.SessionManager)
+		if !ok {
+			ress.Err = errors.New("underlying is not SessionManager")
+		} else {
+			ress.SessionId, ress.Err = smds.OpenSession()
+		}
+	case "CloseSession":
+		smds, ok := ph.underlying.(dssa.SessionManager)
+		if !ok {
+			ress.Err = errors.New("underlying is not SessionManager")
+		} else {
+			ress.Err = smds.CloseSession(args.SessionId)
+		}
+	case "SessionsNumber":
+		smds, ok := ph.underlying.(dssa.SessionManager)
+		if !ok {
+			ress.Err = errors.New("underlying is not SessionManager")
+		} else {
+			ress.Number = smds.SessionsNumber()
+		}
 	case "NewSession":
 		ress.Err = ph.underlying.NewSession()
 	case "EndSession":
@@ -54,6 +76,17 @@ func (ph *rateLimHandler) Handle(fcName string, args *ProxyHdlArgs) *ProxyHdlRes
 		ress.Err = ph.underlying.SetStat(args.De, args.NoPerm, args.NoMtime)
 	case "Checksum":
 		ress.ChSums, ress.Err = ph.underlying.Checksum(args.Algos, args.Path)
+	case "GetLenReadCloser":
+		ph.Ebl.PondeRtlThis(50, 0)
+		var (
+			urc io.ReadCloser
+			ln  int64
+		)
+		if urc, ln, ress.Err = ph.underlying.GetLenReadCloser(args.Path); ress.Err != nil {
+			break
+		}
+		ress.RC = makePReader(ph, urc)
+		ress.Ln = ln
 	case "GetReadCloser":
 		ph.Ebl.PondeRtlThis(50, 0)
 		var urc io.ReadCloser
@@ -76,6 +109,13 @@ func (ph *rateLimHandler) Handle(fcName string, args *ProxyHdlArgs) *ProxyHdlRes
 		ph.Ebl.PondeRtlThis(100, 0)
 		var uwc io.WriteCloser
 		if uwc, ress.Err = ph.underlying.GetWriteCloser(args.Path); ress.Err != nil {
+			break
+		}
+		ress.WC = makePWriter(ph, uwc)
+	case "GetLenWriteCloser":
+		ph.Ebl.PondeRtlThis(100, 0)
+		var uwc io.WriteCloser
+		if uwc, ress.Err = ph.underlying.GetLenWriteCloser(args.Path, args.Ln); ress.Err != nil {
 			break
 		}
 		ress.WC = makePWriter(ph, uwc)

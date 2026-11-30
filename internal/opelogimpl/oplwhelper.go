@@ -116,6 +116,11 @@ func (ow *oplWalkerImpl) getLogicalEntry(lgr *slog.Logger, relPath string) (*opl
 		ow.owErr(lgr, "oplWalkerImpl: GetLogicalEntry on parent initial", err)
 		return nil, err
 	}
+	if ple == nil {
+		err := errors.New("parent ole is nil")
+		ow.owErr(lgr, "oplWalkerImpl: GetLogicalEntry on parent initial", err)
+		return nil, err
+	}
 	ole.parentLe = ple
 	ole.parentSSt = ple.GetState(ow.sessionTime, false)
 	ole.parentTSt = ple.GetState(ow.sessionTime, true)
@@ -137,12 +142,7 @@ func isChildInState(cName string, st *opelog.State) bool {
 	if st == nil || st.Se == nil {
 		return false
 	}
-	for _, child := range st.Se.Children {
-		if child == cName {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(st.Se.Children, cName)
 }
 
 func (ow *oplWalkerImpl) setupErtl() (err error) {

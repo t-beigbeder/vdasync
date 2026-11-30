@@ -12,6 +12,7 @@ import (
 	"github.com/t-beigbeder/vdasync/dssa"
 	"github.com/t-beigbeder/vdasync/internal/common"
 	"github.com/t-beigbeder/vdasync/internal/dssaimpl/metasts"
+	"github.com/t-beigbeder/vdasync/internal/dssaimpl/share"
 )
 
 type EncryptedDssa interface {
@@ -24,6 +25,8 @@ type EncryptedDssa interface {
 // encryptedDssaImpl implements dssa.Dssa to store data files encrypted
 // in underlying dssa
 type encryptedDssaImpl struct {
+	share.SessionManagerImpl
+	trId                int
 	lgr                 *slog.Logger
 	underlying          dssa.Dssa
 	rootPath            string
@@ -75,16 +78,37 @@ func (ed *encryptedDssaImpl) actualPath(de *dssa.DataEntry) string {
 	return path.Join(ed.rootPath, common.Id2Path(de.Id))
 }
 
+// OpenSession implements [dssa.SessionManager].
+func (ed *encryptedDssaImpl) OpenSession() (int, error) {
+	ed.lgr.Debug("encryptedDssaImpl.OpenSession")
+	id, err := ed.SessionManagerImpl.OpenSession()
+	if err != nil {
+		return 0, err
+	}
+	if err = ed.msts.NewSession(); err != nil {
+		return 0, err
+	}
+	return id, nil
+}
+
+// CloseSession implements [dssa.SessionManager].
+func (ed *encryptedDssaImpl) CloseSession(id int) error {
+	ed.lgr.Debug("encryptedDssaImpl.CloseSession")
+	if err := ed.msts.EndSession(); err != nil {
+		return err
+	}
+	return ed.SessionManagerImpl.CloseSession(id)
+}
+
 // NewSession implements [dssa.Dssa].
-func (ed *encryptedDssaImpl) NewSession() error {
-	ed.lgr.Debug("encryptedDssaImpl.NewSession")
-	return ed.msts.NewSession()
+func (ed *encryptedDssaImpl) NewSession() (err error) {
+	ed.trId, err = ed.OpenSession()
+	return
 }
 
 // EndSession implements [dssa.Dssa].
 func (ed *encryptedDssaImpl) EndSession() error {
-	ed.lgr.Debug("encryptedDssaImpl.EndSession")
-	return ed.msts.EndSession()
+	return ed.CloseSession(ed.trId)
 }
 
 // IsGrpcClient implements [dssa.Dssa].
@@ -120,9 +144,7 @@ func (ed *encryptedDssaImpl) Mkdir(de *dssa.DataEntry) error {
 	return nil
 }
 
-// Stat implements [dssa.Dssa].
-func (ed *encryptedDssaImpl) Stat(path_ string) (*dssa.DataEntry, error) {
-	ed.somethingServed()
+func (ed *encryptedDssaImpl) doStat(path_ string) (*dssa.DataEntry, error) {
 	de, err := ed.getDe(path_)
 	if err != nil {
 		return nil, err
@@ -131,6 +153,12 @@ func (ed *encryptedDssaImpl) Stat(path_ string) (*dssa.DataEntry, error) {
 		de = &dssa.DataEntry{Path: path_, Error: fs.ErrNotExist, ErrNotExist: true}
 	}
 	return de, de.Error
+}
+
+// Stat implements [dssa.Dssa].
+func (ed *encryptedDssaImpl) Stat(path_ string) (*dssa.DataEntry, error) {
+	ed.somethingServed()
+	return ed.doStat(path_)
 }
 
 // SetStat implements [dssa.Dssa].
@@ -161,9 +189,7 @@ func (ed *encryptedDssaImpl) Checksum(algos, path_ string) (string, error) {
 	// if !ed.underlyingCheck || !underIsGc {
 }
 
-// GetReadCloser implements [dssa.Dssa].
-func (ed *encryptedDssaImpl) GetReadCloser(path_ string) (io.ReadCloser, error) {
-	ed.somethingServed()
+func (ed *encryptedDssaImpl) doGetReadCloser(path_ string) (io.ReadCloser, error) {
 	de, err := ed.getDe(path_)
 	if err != nil {
 		return nil, err
@@ -178,9 +204,27 @@ func (ed *encryptedDssaImpl) GetReadCloser(path_ string) (io.ReadCloser, error) 
 	return makeEReader(sr, ed.ageIdentitiesGetter()...)
 }
 
-// GetWriteCloser implements [dssa.Dssa].
-func (ed *encryptedDssaImpl) GetWriteCloser(path_ string) (io.WriteCloser, error) {
-	ed.writingServed()
+// GetReadCloser implements [dssa.Dssa].
+func (ed *encryptedDssaImpl) GetReadCloser(path_ string) (io.ReadCloser, error) {
+	ed.somethingServed()
+	return ed.doGetReadCloser(path_)
+}
+
+// GetLenReadCloser implements [dssa.Dssa].
+func (ed *encryptedDssaImpl) GetLenReadCloser(path_ string) (io.ReadCloser, int64, error) {
+	ed.somethingServed()
+	de, err := ed.doStat(path_)
+	if err != nil {
+		return nil, 0, err
+	}
+	rc, err := ed.doGetReadCloser(path_)
+	if err != nil {
+		return nil, 0, err
+	}
+	return rc, de.Size, nil
+}
+
+func (ed *encryptedDssaImpl) doGetWriteCloser(path_ string, ln int64) (io.WriteCloser, error) {
 	de, err := ed.getDe(path_)
 	if err != nil {
 		return nil, err
@@ -207,6 +251,7 @@ func (ed *encryptedDssaImpl) GetWriteCloser(path_ string) (io.WriteCloser, error
 	ewc, err := makeEWriter(
 		ed.lgr,
 		tw,
+		ln,
 		func(nWritten int64, err error) {
 			ed.lgr.Debug("encryptedDssaImpl.GetWriteCloser.closeCb", "path", path_, "err", err)
 			if err != nil {
@@ -220,6 +265,18 @@ func (ed *encryptedDssaImpl) GetWriteCloser(path_ string) (io.WriteCloser, error
 	)
 	ed.lgr.Debug("encryptedDssaImpl.GetWriteCloser", "path", path_, "err", err)
 	return ewc, err
+}
+
+// GetWriteCloser implements [dssa.Dssa].
+func (ed *encryptedDssaImpl) GetWriteCloser(path_ string) (io.WriteCloser, error) {
+	ed.writingServed()
+	return ed.doGetWriteCloser(path_, -1)
+}
+
+// GetLenWriteCloser implements [dssa.Dssa].
+func (ed *encryptedDssaImpl) GetLenWriteCloser(path_ string, ln int64) (io.WriteCloser, error) {
+	ed.writingServed()
+	return ed.doGetWriteCloser(path_, ln)
 }
 
 // Rm implements [dssa.Dssa].
@@ -282,10 +339,13 @@ func (ed *encryptedDssaImpl) Symlink(old string, new_ string) error {
 
 var _ dssa.Dssa = &encryptedDssaImpl{}
 var _ EncryptedDssa = &encryptedDssaImpl{}
+var _ dssa.SessionManager = &encryptedDssaImpl{}
 
-func MakeEncryptedDssa(lgr *slog.Logger, underlying dssa.Dssa, rootPath string,
+func MakeEncryptedDssa(
+	lgr *slog.Logger, underlying dssa.Dssa, rootPath string,
 	ageIdentities []string, ageRecipients []string,
-	repair bool) (EncryptedDssa, error) {
+	repair bool,
+) (EncryptedDssa, error) {
 	dss := &encryptedDssaImpl{
 		lgr:        lgr,
 		underlying: underlying,

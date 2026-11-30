@@ -19,18 +19,20 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	DataStorageSystem_NewSession_FullMethodName = "/dssa.DataStorageSystem/NewSession"
-	DataStorageSystem_EndSession_FullMethodName = "/dssa.DataStorageSystem/EndSession"
-	DataStorageSystem_DssInfo_FullMethodName    = "/dssa.DataStorageSystem/DssInfo"
-	DataStorageSystem_List_FullMethodName       = "/dssa.DataStorageSystem/List"
-	DataStorageSystem_Stat_FullMethodName       = "/dssa.DataStorageSystem/Stat"
-	DataStorageSystem_Checksum_FullMethodName   = "/dssa.DataStorageSystem/Checksum"
-	DataStorageSystem_Mkdir_FullMethodName      = "/dssa.DataStorageSystem/Mkdir"
-	DataStorageSystem_SetStat_FullMethodName    = "/dssa.DataStorageSystem/SetStat"
-	DataStorageSystem_Put_FullMethodName        = "/dssa.DataStorageSystem/Put"
-	DataStorageSystem_Get_FullMethodName        = "/dssa.DataStorageSystem/Get"
-	DataStorageSystem_Rm_FullMethodName         = "/dssa.DataStorageSystem/Rm"
-	DataStorageSystem_Symlink_FullMethodName    = "/dssa.DataStorageSystem/Symlink"
+	DataStorageSystem_NewSession_FullMethodName   = "/dssa.DataStorageSystem/NewSession"
+	DataStorageSystem_EndSession_FullMethodName   = "/dssa.DataStorageSystem/EndSession"
+	DataStorageSystem_OpenSession_FullMethodName  = "/dssa.DataStorageSystem/OpenSession"
+	DataStorageSystem_CloseSession_FullMethodName = "/dssa.DataStorageSystem/CloseSession"
+	DataStorageSystem_DssInfo_FullMethodName      = "/dssa.DataStorageSystem/DssInfo"
+	DataStorageSystem_List_FullMethodName         = "/dssa.DataStorageSystem/List"
+	DataStorageSystem_Stat_FullMethodName         = "/dssa.DataStorageSystem/Stat"
+	DataStorageSystem_Checksum_FullMethodName     = "/dssa.DataStorageSystem/Checksum"
+	DataStorageSystem_Mkdir_FullMethodName        = "/dssa.DataStorageSystem/Mkdir"
+	DataStorageSystem_SetStat_FullMethodName      = "/dssa.DataStorageSystem/SetStat"
+	DataStorageSystem_Get_FullMethodName          = "/dssa.DataStorageSystem/Get"
+	DataStorageSystem_Put_FullMethodName          = "/dssa.DataStorageSystem/Put"
+	DataStorageSystem_Rm_FullMethodName           = "/dssa.DataStorageSystem/Rm"
+	DataStorageSystem_Symlink_FullMethodName      = "/dssa.DataStorageSystem/Symlink"
 )
 
 // DataStorageSystemClient is the client API for DataStorageSystem service.
@@ -39,14 +41,16 @@ const (
 type DataStorageSystemClient interface {
 	NewSession(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*Empty, error)
 	EndSession(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*Empty, error)
+	OpenSession(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*SessionId, error)
+	CloseSession(ctx context.Context, in *SessionId, opts ...grpc.CallOption) (*Empty, error)
 	DssInfo(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*DssInfoMT, error)
 	List(ctx context.Context, in *Path, opts ...grpc.CallOption) (*DataEntries, error)
 	Stat(ctx context.Context, in *Path, opts ...grpc.CallOption) (*DataEntry, error)
 	Checksum(ctx context.Context, in *AlgosAndPath, opts ...grpc.CallOption) (*Checksums, error)
 	Mkdir(ctx context.Context, in *DataEntry, opts ...grpc.CallOption) (*Empty, error)
 	SetStat(ctx context.Context, in *SetStatDataEntry, opts ...grpc.CallOption) (*Empty, error)
-	Put(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[PushedBlock, Length], error)
 	Get(ctx context.Context, in *Path, opts ...grpc.CallOption) (grpc.ServerStreamingClient[PulledBlock], error)
+	Put(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[PushedBlock, Length], error)
 	Rm(ctx context.Context, in *Path, opts ...grpc.CallOption) (*Empty, error)
 	Symlink(ctx context.Context, in *OldNewPaths, opts ...grpc.CallOption) (*Empty, error)
 }
@@ -73,6 +77,26 @@ func (c *dataStorageSystemClient) EndSession(ctx context.Context, in *Empty, opt
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Empty)
 	err := c.cc.Invoke(ctx, DataStorageSystem_EndSession_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *dataStorageSystemClient) OpenSession(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*SessionId, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SessionId)
+	err := c.cc.Invoke(ctx, DataStorageSystem_OpenSession_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *dataStorageSystemClient) CloseSession(ctx context.Context, in *SessionId, opts ...grpc.CallOption) (*Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Empty)
+	err := c.cc.Invoke(ctx, DataStorageSystem_CloseSession_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -139,22 +163,9 @@ func (c *dataStorageSystemClient) SetStat(ctx context.Context, in *SetStatDataEn
 	return out, nil
 }
 
-func (c *dataStorageSystemClient) Put(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[PushedBlock, Length], error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &DataStorageSystem_ServiceDesc.Streams[0], DataStorageSystem_Put_FullMethodName, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	x := &grpc.GenericClientStream[PushedBlock, Length]{ClientStream: stream}
-	return x, nil
-}
-
-// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type DataStorageSystem_PutClient = grpc.ClientStreamingClient[PushedBlock, Length]
-
 func (c *dataStorageSystemClient) Get(ctx context.Context, in *Path, opts ...grpc.CallOption) (grpc.ServerStreamingClient[PulledBlock], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &DataStorageSystem_ServiceDesc.Streams[1], DataStorageSystem_Get_FullMethodName, cOpts...)
+	stream, err := c.cc.NewStream(ctx, &DataStorageSystem_ServiceDesc.Streams[0], DataStorageSystem_Get_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -170,6 +181,19 @@ func (c *dataStorageSystemClient) Get(ctx context.Context, in *Path, opts ...grp
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type DataStorageSystem_GetClient = grpc.ServerStreamingClient[PulledBlock]
+
+func (c *dataStorageSystemClient) Put(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[PushedBlock, Length], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &DataStorageSystem_ServiceDesc.Streams[1], DataStorageSystem_Put_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[PushedBlock, Length]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type DataStorageSystem_PutClient = grpc.ClientStreamingClient[PushedBlock, Length]
 
 func (c *dataStorageSystemClient) Rm(ctx context.Context, in *Path, opts ...grpc.CallOption) (*Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
@@ -197,14 +221,16 @@ func (c *dataStorageSystemClient) Symlink(ctx context.Context, in *OldNewPaths, 
 type DataStorageSystemServer interface {
 	NewSession(context.Context, *Empty) (*Empty, error)
 	EndSession(context.Context, *Empty) (*Empty, error)
+	OpenSession(context.Context, *Empty) (*SessionId, error)
+	CloseSession(context.Context, *SessionId) (*Empty, error)
 	DssInfo(context.Context, *Empty) (*DssInfoMT, error)
 	List(context.Context, *Path) (*DataEntries, error)
 	Stat(context.Context, *Path) (*DataEntry, error)
 	Checksum(context.Context, *AlgosAndPath) (*Checksums, error)
 	Mkdir(context.Context, *DataEntry) (*Empty, error)
 	SetStat(context.Context, *SetStatDataEntry) (*Empty, error)
-	Put(grpc.ClientStreamingServer[PushedBlock, Length]) error
 	Get(*Path, grpc.ServerStreamingServer[PulledBlock]) error
+	Put(grpc.ClientStreamingServer[PushedBlock, Length]) error
 	Rm(context.Context, *Path) (*Empty, error)
 	Symlink(context.Context, *OldNewPaths) (*Empty, error)
 	mustEmbedUnimplementedDataStorageSystemServer()
@@ -222,6 +248,12 @@ func (UnimplementedDataStorageSystemServer) NewSession(context.Context, *Empty) 
 }
 func (UnimplementedDataStorageSystemServer) EndSession(context.Context, *Empty) (*Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method EndSession not implemented")
+}
+func (UnimplementedDataStorageSystemServer) OpenSession(context.Context, *Empty) (*SessionId, error) {
+	return nil, status.Error(codes.Unimplemented, "method OpenSession not implemented")
+}
+func (UnimplementedDataStorageSystemServer) CloseSession(context.Context, *SessionId) (*Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method CloseSession not implemented")
 }
 func (UnimplementedDataStorageSystemServer) DssInfo(context.Context, *Empty) (*DssInfoMT, error) {
 	return nil, status.Error(codes.Unimplemented, "method DssInfo not implemented")
@@ -241,11 +273,11 @@ func (UnimplementedDataStorageSystemServer) Mkdir(context.Context, *DataEntry) (
 func (UnimplementedDataStorageSystemServer) SetStat(context.Context, *SetStatDataEntry) (*Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetStat not implemented")
 }
-func (UnimplementedDataStorageSystemServer) Put(grpc.ClientStreamingServer[PushedBlock, Length]) error {
-	return status.Error(codes.Unimplemented, "method Put not implemented")
-}
 func (UnimplementedDataStorageSystemServer) Get(*Path, grpc.ServerStreamingServer[PulledBlock]) error {
 	return status.Error(codes.Unimplemented, "method Get not implemented")
+}
+func (UnimplementedDataStorageSystemServer) Put(grpc.ClientStreamingServer[PushedBlock, Length]) error {
+	return status.Error(codes.Unimplemented, "method Put not implemented")
 }
 func (UnimplementedDataStorageSystemServer) Rm(context.Context, *Path) (*Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method Rm not implemented")
@@ -306,6 +338,42 @@ func _DataStorageSystem_EndSession_Handler(srv interface{}, ctx context.Context,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(DataStorageSystemServer).EndSession(ctx, req.(*Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _DataStorageSystem_OpenSession_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DataStorageSystemServer).OpenSession(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DataStorageSystem_OpenSession_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DataStorageSystemServer).OpenSession(ctx, req.(*Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _DataStorageSystem_CloseSession_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SessionId)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DataStorageSystemServer).CloseSession(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DataStorageSystem_CloseSession_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DataStorageSystemServer).CloseSession(ctx, req.(*SessionId))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -418,13 +486,6 @@ func _DataStorageSystem_SetStat_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
-func _DataStorageSystem_Put_Handler(srv interface{}, stream grpc.ServerStream) error {
-	return srv.(DataStorageSystemServer).Put(&grpc.GenericServerStream[PushedBlock, Length]{ServerStream: stream})
-}
-
-// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type DataStorageSystem_PutServer = grpc.ClientStreamingServer[PushedBlock, Length]
-
 func _DataStorageSystem_Get_Handler(srv interface{}, stream grpc.ServerStream) error {
 	m := new(Path)
 	if err := stream.RecvMsg(m); err != nil {
@@ -435,6 +496,13 @@ func _DataStorageSystem_Get_Handler(srv interface{}, stream grpc.ServerStream) e
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type DataStorageSystem_GetServer = grpc.ServerStreamingServer[PulledBlock]
+
+func _DataStorageSystem_Put_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(DataStorageSystemServer).Put(&grpc.GenericServerStream[PushedBlock, Length]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type DataStorageSystem_PutServer = grpc.ClientStreamingServer[PushedBlock, Length]
 
 func _DataStorageSystem_Rm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(Path)
@@ -488,6 +556,14 @@ var DataStorageSystem_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _DataStorageSystem_EndSession_Handler,
 		},
 		{
+			MethodName: "OpenSession",
+			Handler:    _DataStorageSystem_OpenSession_Handler,
+		},
+		{
+			MethodName: "CloseSession",
+			Handler:    _DataStorageSystem_CloseSession_Handler,
+		},
+		{
 			MethodName: "DssInfo",
 			Handler:    _DataStorageSystem_DssInfo_Handler,
 		},
@@ -522,14 +598,14 @@ var DataStorageSystem_ServiceDesc = grpc.ServiceDesc{
 	},
 	Streams: []grpc.StreamDesc{
 		{
-			StreamName:    "Put",
-			Handler:       _DataStorageSystem_Put_Handler,
-			ClientStreams: true,
-		},
-		{
 			StreamName:    "Get",
 			Handler:       _DataStorageSystem_Get_Handler,
 			ServerStreams: true,
+		},
+		{
+			StreamName:    "Put",
+			Handler:       _DataStorageSystem_Put_Handler,
+			ClientStreams: true,
 		},
 	},
 	Metadata: "grpc/dssa.proto",

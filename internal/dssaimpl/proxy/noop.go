@@ -1,6 +1,7 @@
 package proxy
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -18,6 +19,27 @@ var _ ProxyHandler = &noOpHandler{}
 func (ph *noOpHandler) Handle(fcName string, args *ProxyHdlArgs) *ProxyHdlRess {
 	ress := &ProxyHdlRess{}
 	switch fcName {
+	case "OpenSession":
+		smds, ok := ph.underlying.(dssa.SessionManager)
+		if !ok {
+			ress.Err = errors.New("underlying is not SessionManager")
+		} else {
+			ress.SessionId, ress.Err = smds.OpenSession()
+		}
+	case "CloseSession":
+		smds, ok := ph.underlying.(dssa.SessionManager)
+		if !ok {
+			ress.Err = errors.New("underlying is not SessionManager")
+		} else {
+			ress.Err = smds.CloseSession(args.SessionId)
+		}
+	case "SessionsNumber":
+		smds, ok := ph.underlying.(dssa.SessionManager)
+		if !ok {
+			ress.Err = errors.New("underlying is not SessionManager")
+		} else {
+			ress.Number = smds.SessionsNumber()
+		}
 	case "NewSession":
 		ress.Err = ph.underlying.NewSession()
 	case "EndSession":
@@ -38,6 +60,16 @@ func (ph *noOpHandler) Handle(fcName string, args *ProxyHdlArgs) *ProxyHdlRess {
 			break
 		}
 		ress.RC = makePReader(ph, urc)
+	case "GetLenReadCloser":
+		var (
+			urc io.ReadCloser
+			ln  int64
+		)
+		if urc, ln, ress.Err = ph.underlying.GetLenReadCloser(args.Path); ress.Err != nil {
+			break
+		}
+		ress.RC = makePReader(ph, urc)
+		ress.Ln = ln
 	case "Read":
 		ress.NRdWr, ress.Err = args.RC.Read(args.Buf)
 	case "RClose":
@@ -45,6 +77,12 @@ func (ph *noOpHandler) Handle(fcName string, args *ProxyHdlArgs) *ProxyHdlRess {
 	case "GetWriteCloser":
 		var uwc io.WriteCloser
 		if uwc, ress.Err = ph.underlying.GetWriteCloser(args.Path); ress.Err != nil {
+			break
+		}
+		ress.WC = makePWriter(ph, uwc)
+	case "GetLenWriteCloser":
+		var uwc io.WriteCloser
+		if uwc, ress.Err = ph.underlying.GetLenWriteCloser(args.Path, args.Ln); ress.Err != nil {
 			break
 		}
 		ress.WC = makePWriter(ph, uwc)

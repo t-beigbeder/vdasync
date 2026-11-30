@@ -16,26 +16,31 @@ type ProxyDssa interface {
 }
 
 type ProxyHdlArgs struct {
-	Path    string
-	De      *dssa.DataEntry
-	NoPerm  bool
-	NoMtime bool
-	Algos   string
-	Old     string
-	New     string
-	RC      io.ReadCloser
-	WC      io.WriteCloser
-	Buf     []byte
+	SessionId int
+	Path      string
+	De        *dssa.DataEntry
+	NoPerm    bool
+	NoMtime   bool
+	Algos     string
+	Old       string
+	New       string
+	RC        io.ReadCloser
+	Ln        int64
+	WC        io.WriteCloser
+	Buf       []byte
 }
 
 type ProxyHdlRess struct {
-	Err    error
-	Des    []*dssa.DataEntry
-	De     *dssa.DataEntry
-	RC     io.ReadCloser
-	WC     io.WriteCloser
-	ChSums string
-	NRdWr  int
+	SessionId int
+	Number    int
+	Err       error
+	Des       []*dssa.DataEntry
+	De        *dssa.DataEntry
+	RC        io.ReadCloser
+	Ln        int64
+	WC        io.WriteCloser
+	ChSums    string
+	NRdWr     int
 }
 
 type ProxyHandler interface {
@@ -46,6 +51,34 @@ type proxyDssa struct {
 	lgr        *slog.Logger
 	underlying dssa.Dssa
 	handler    ProxyHandler
+}
+
+// OpenSession implements [dssa.SessionManager].
+func (pd *proxyDssa) OpenSession() (int, error) {
+	ress := pd.handler.Handle("OpenSession", &ProxyHdlArgs{})
+	return ress.SessionId, ress.Err
+}
+
+// CloseSession implements [dssa.SessionManager].
+func (pd *proxyDssa) CloseSession(id int) error {
+	ress := pd.handler.Handle("CloseSession", &ProxyHdlArgs{SessionId: id})
+	return ress.Err
+}
+
+// SessionsNumber implements [dssa.SessionManager].
+func (pd *proxyDssa) SessionsNumber() int {
+	ress := pd.handler.Handle("SessionsNumber", &ProxyHdlArgs{})
+	return ress.Number
+}
+
+// NewSessionTr implements [dssa.SessionManager].
+func (pd *proxyDssa) NewSessionTr() error {
+	panic("unimplemented")
+}
+
+// EndSessionTr implements [dssa.SessionManager].
+func (pd *proxyDssa) EndSessionTr() error {
+	panic("unimplemented")
 }
 
 // NewSession implements [ProxyDssa].
@@ -104,9 +137,21 @@ func (pd *proxyDssa) GetReadCloser(path_ string) (io.ReadCloser, error) {
 	return ress.RC, ress.Err
 }
 
+// GetLenReadCloser implements [ProxyDssa].
+func (pd *proxyDssa) GetLenReadCloser(path_ string) (io.ReadCloser, int64, error) {
+	ress := pd.handler.Handle("GetLenReadCloser", &ProxyHdlArgs{Path: path_})
+	return ress.RC, ress.Ln, ress.Err
+}
+
 // GetWriteCloser implements [ProxyDssa].
 func (pd *proxyDssa) GetWriteCloser(path_ string) (io.WriteCloser, error) {
 	ress := pd.handler.Handle("GetWriteCloser", &ProxyHdlArgs{Path: path_})
+	return ress.WC, ress.Err
+}
+
+// GetWriteCloser implements [ProxyDssa].
+func (pd *proxyDssa) GetLenWriteCloser(path_ string, ln int64) (io.WriteCloser, error) {
+	ress := pd.handler.Handle("GetLenWriteCloser", &ProxyHdlArgs{Path: path_, Ln: ln})
 	return ress.WC, ress.Err
 }
 
@@ -140,8 +185,12 @@ func (pd *proxyDssa) GetClient() remote.OpeDssaClient {
 }
 
 var _ grpcclient.GrpcClient = &proxyDssa{}
+var _ dssa.Dssa = &proxyDssa{}
+var _ dssa.SessionManager = &proxyDssa{}
 
-func MakeProxyDssa(lgr *slog.Logger, underlying dssa.Dssa, handler ProxyHandler) ProxyDssa {
+func MakeProxyDssa(
+	lgr *slog.Logger, underlying dssa.Dssa, handler ProxyHandler,
+) ProxyDssa {
 	if handler == nil {
 		handler = &noOpHandler{lgr: lgr, underlying: underlying}
 	}

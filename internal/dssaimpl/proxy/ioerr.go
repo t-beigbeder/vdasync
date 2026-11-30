@@ -1,6 +1,7 @@
 package proxy
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -66,6 +67,27 @@ func (ph *ioErrHandler) Handle(fcName string, args *ProxyHdlArgs) *ProxyHdlRess 
 		f()
 	}
 	switch fcName {
+	case "OpenSession":
+		smds, ok := ph.underlying.(dssa.SessionManager)
+		if !ok {
+			ress.Err = errors.New("underlying is not SessionManager")
+		} else {
+			ress.SessionId, ress.Err = smds.OpenSession()
+		}
+	case "CloseSession":
+		smds, ok := ph.underlying.(dssa.SessionManager)
+		if !ok {
+			ress.Err = errors.New("underlying is not SessionManager")
+		} else {
+			ress.Err = smds.CloseSession(args.SessionId)
+		}
+	case "SessionsNumber":
+		smds, ok := ph.underlying.(dssa.SessionManager)
+		if !ok {
+			ress.Err = errors.New("underlying is not SessionManager")
+		} else {
+			ress.Number = smds.SessionsNumber()
+		}
 	case "NewSession":
 		ress.Err = ph.underlying.NewSession()
 		if ph.opts.ResetOnNew && ph.sesCount > 0 {
@@ -101,6 +123,18 @@ func (ph *ioErrHandler) Handle(fcName string, args *ProxyHdlArgs) *ProxyHdlRess 
 				ress.RC = makePReader(ph, urc)
 			}
 		})
+	case "GetLenReadCloser":
+		doAfterWithError(ph.opts.GetReadCloserRate, func() {
+			var (
+				urc io.ReadCloser
+				ln  int64
+			)
+			urc, ln, ress.Err = ph.underlying.GetLenReadCloser(args.Path)
+			if ress.Err == nil {
+				ress.RC = makePReader(ph, urc)
+				ress.Ln = ln
+			}
+		})
 	case "Read":
 		doAfterWithError(ph.opts.ReadRate, func() {
 			ress.NRdWr, ress.Err = args.RC.Read(args.Buf)
@@ -113,6 +147,14 @@ func (ph *ioErrHandler) Handle(fcName string, args *ProxyHdlArgs) *ProxyHdlRess 
 		doAfterWithError(ph.opts.GetWriteCloserRate, func() {
 			var uwc io.WriteCloser
 			uwc, ress.Err = ph.underlying.GetWriteCloser(args.Path)
+			if ress.Err == nil {
+				ress.WC = makePWriter(ph, uwc)
+			}
+		})
+	case "GetLenWriteCloser":
+		doAfterWithError(ph.opts.GetWriteCloserRate, func() {
+			var uwc io.WriteCloser
+			uwc, ress.Err = ph.underlying.GetLenWriteCloser(args.Path, args.Ln)
 			if ress.Err == nil {
 				ress.WC = makePWriter(ph, uwc)
 			}
@@ -161,7 +203,9 @@ type ioeDssa struct {
 	*proxyDssa
 }
 
-func MakeIoErrDss(lgr *slog.Logger, underlying dssa.Dssa, opts *IoErrOpts) dssa.Dssa {
+func MakeIoErrDss(
+	lgr *slog.Logger, underlying dssa.Dssa, opts *IoErrOpts,
+) dssa.Dssa {
 	if opts == nil {
 		opts = &IoErrOpts{}
 	}

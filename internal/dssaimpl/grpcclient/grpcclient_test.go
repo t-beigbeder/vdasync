@@ -116,6 +116,7 @@ func TestWriter(t *testing.T) {
 		require.Nil(t, err)
 		require.Equal(t, size, fi.Size())
 	}
+	require.Nil(t, err)
 }
 
 func TestReader(t *testing.T) {
@@ -168,4 +169,27 @@ func TestReader(t *testing.T) {
 			require.Equal(t, shs, shd)
 		}
 	}
+}
+
+func TestReaderWriter(t *testing.T) {
+	tds := t.TempDir()
+	tdd := t.TempDir()
+	cli, cFunc, err := remote.GrpcGetTestClient(nil, nil)
+	require.Nil(t, err)
+	defer cFunc()
+	dgc := MakeGrpcClient(common.GetLogger(), context.Background(), cli)
+	for ix, size := range []int64{1023, 32*1024 - 1, 32 * 1024, 32*1024*1024 - 1, 32 * 1024 * 1024} {
+		fn := fmt.Sprintf("TestReader2-%d", ix)
+		fts := path.Join(tds, fn)
+		ftd := path.Join(tdd, fn+"-cp1")
+		err := common.MakeTestFile(fts, int(size)) // test server runs on localhost
+		require.Nil(t, err)
+		err = common.CopyEntry(dgc, fts, ftd)
+		require.Nil(t, err)
+		ftd2 := path.Join(tdd, fn+"-cp2")
+		err = common.RwLenCopyEntry(dgc, fts, ftd2)
+		require.Nil(t, err)
+	}
+	b := true
+	_ = b
 }

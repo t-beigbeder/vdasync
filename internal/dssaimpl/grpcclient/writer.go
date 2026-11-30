@@ -16,6 +16,7 @@ type grpcWriter struct {
 	lgr     *slog.Logger
 	gc      *grpcClient
 	path_   string
+	ln      int64
 	stream  grpc.ClientStreamingClient[dssagrpc.PushedBlock, dssagrpc.Length]
 	written int64
 	closed  bool
@@ -27,6 +28,7 @@ var _ io.WriteCloser = &grpcWriter{}
 func (gw *grpcWriter) Write(p []byte) (int, error) {
 	var (
 		pPath string
+		ln    int64 = -1
 		err   error
 	)
 	if gw.stream == nil {
@@ -35,6 +37,7 @@ func (gw *grpcWriter) Write(p []byte) (int, error) {
 			return 0, err
 		}
 		pPath = gw.path_
+		ln = gw.ln
 	}
 	gw.lgr.Debug("grpcWriter.Write", "path", gw.path_, "p", len(p))
 	for start := 0; start <= len(p); {
@@ -46,7 +49,7 @@ func (gw *grpcWriter) Write(p []byte) (int, error) {
 			end = start + 32768
 		}
 		gw.lgr.Debug("grpcWriter.Write", "path", gw.path_, "end-start", end-start)
-		err = gw.stream.Send(&dssagrpc.PushedBlock{Path: pPath, Data: p[start:end]})
+		err = gw.stream.Send(&dssagrpc.PushedBlock{Path: pPath, OptLen: ln, Data: p[start:end]})
 		pPath = ""
 		written := end - start
 		gw.written += int64(written)

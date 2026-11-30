@@ -57,7 +57,7 @@ func doRunGrpcTestServer(tToListen time.Duration, tpDss TestProxyEncDssa, opt ..
 		opegrpc.RegisterOpeServer(grpcServer,
 			&opeServer{grpcServer: grpcServer, valueSetCb: vsCb})
 
-		lgr := common.GetNullLogger()
+		lgr := common.GetLogger()
 		go getStat(lgr, callStats)
 		dssagrpc.RegisterDataStorageSystemServer(
 			grpcServer,
