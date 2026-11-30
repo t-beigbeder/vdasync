@@ -3,7 +3,7 @@ package icapsftp
 import (
 	"fmt"
 	"io"
-		"log/slog"
+	"log/slog"
 
 	"github.com/t-beigbeder/vdasync/dssa"
 	"github.com/t-beigbeder/vdasync/internal/dssaimpl/proxy"
@@ -41,6 +41,16 @@ func (ph *icapSftpHandler) Handle(fcName string, args *proxy.ProxyHdlArgs) *prox
 			break
 		}
 		ress.RC = makePReader(ph, urc)
+	case "GetLenReadCloser":
+		var (
+			urc io.ReadCloser
+			ln  int64
+		)
+		if urc, ln, ress.Err = ph.underlying.GetLenReadCloser(args.Path); ress.Err != nil {
+			break
+		}
+		ress.RC = makePReader(ph, urc)
+		ress.Ln = ln
 	case "Read":
 		ress.NRdWr, ress.Err = args.RC.Read(args.Buf)
 	case "RClose":
@@ -48,6 +58,12 @@ func (ph *icapSftpHandler) Handle(fcName string, args *proxy.ProxyHdlArgs) *prox
 	case "GetWriteCloser":
 		var uwc io.WriteCloser
 		if uwc, ress.Err = ph.underlying.GetWriteCloser(args.Path); ress.Err != nil {
+			break
+		}
+		ress.WC = makePWriter(ph, uwc)
+	case "GetLenWriteCloser":
+		var uwc io.WriteCloser
+		if uwc, ress.Err = ph.underlying.GetLenWriteCloser(args.Path, args.Ln); ress.Err != nil {
 			break
 		}
 		ress.WC = makePWriter(ph, uwc)
