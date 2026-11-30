@@ -62,7 +62,7 @@ func getNativeDssAndRootFor(
 	isTarget bool, url string,
 	rps []*plugin.RunningPlugin, makeNewSession bool,
 	df *DssaFactory,
-) (dss dssa.DssaRwLen, root string, err error) {
+) (dss dssa.Dssa, root string, err error) {
 	var (
 		pName string
 		host  string
@@ -133,7 +133,7 @@ func DoGetDssAndRootFor(
 	isTarget bool, url string,
 	rps []*plugin.RunningPlugin, makeNewSession bool,
 	df *DssaFactory,
-) (dss dssa.DssaRwLen, root string, err error) {
+) (dss dssa.Dssa, root string, err error) {
 	if dss, root, err = getNativeDssAndRootFor(lgr, cf, cfg, isTarget, url, rps, makeNewSession, df); err != nil {
 		return
 	}
@@ -146,7 +146,7 @@ func GetDssAndRootFor(
 	rps []*plugin.RunningPlugin,
 	df *DssaFactory,
 	rtlFlag string,
-) (dss dssa.DssaRwLen, root string, err error) {
+) (dss dssa.Dssa, root string, err error) {
 	var evr, bdw float64
 	if evr, bdw, err = common.ParseEvBdwbRates(rtlFlag); err != nil {
 		return
@@ -740,7 +740,7 @@ func (df *DssaFactory) Register(type_ string, maker dssa.DssaMaker) {
 	df.makers[type_] = maker
 }
 
-func (df *DssaFactory) Make(type_ string, args ...any) (dssa.DssaRwLen, error) {
+func (df *DssaFactory) Make(type_ string, args ...any) (dssa.Dssa, error) {
 	maker, ok := df.makers[type_]
 	if !ok {
 		return nil, fmt.Errorf("DssaFactory.Make: unknown type %s", type_)

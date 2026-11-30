@@ -15,7 +15,7 @@ type RetryErrOpts struct {
 
 type retryErrHandler struct {
 	lgr        *slog.Logger
-	underlying dssa.DssaRwLen
+	underlying dssa.Dssa
 	opts       *RetryErrOpts
 }
 
@@ -155,7 +155,7 @@ func (ph *retryErrHandler) Handle(fcName string, args *ProxyHdlArgs) *ProxyHdlRe
 	return ress
 }
 
-func MakeRetryErrHandler(lgr *slog.Logger, underlying dssa.DssaRwLen, opts *RetryErrOpts) ProxyHandler {
+func MakeRetryErrHandler(lgr *slog.Logger, underlying dssa.Dssa, opts *RetryErrOpts) ProxyHandler {
 	ph := &retryErrHandler{
 		lgr:        lgr,
 		underlying: underlying,
@@ -169,8 +169,8 @@ type retryeDssa struct {
 }
 
 func MakeRetryErrDss(
-	lgr *slog.Logger, underlying dssa.DssaRwLen, opts *RetryErrOpts,
-) dssa.DssaRwLen {
+	lgr *slog.Logger, underlying dssa.Dssa, opts *RetryErrOpts,
+) dssa.Dssa {
 	if opts == nil {
 		opts = &RetryErrOpts{}
 	}

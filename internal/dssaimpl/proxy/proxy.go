@@ -11,8 +11,8 @@ import (
 )
 
 type ProxyDssa interface {
-	dssa.DssaRwLen
-	Underlying() dssa.DssaRwLen
+	dssa.Dssa
+	Underlying() dssa.Dssa
 }
 
 type ProxyHdlArgs struct {
@@ -49,7 +49,7 @@ type ProxyHandler interface {
 
 type proxyDssa struct {
 	lgr        *slog.Logger
-	underlying dssa.DssaRwLen
+	underlying dssa.Dssa
 	handler    ProxyHandler
 }
 
@@ -168,7 +168,7 @@ func (pd *proxyDssa) Symlink(old string, new_ string) error {
 }
 
 // Underlying implements [ProxyDssa].
-func (pd *proxyDssa) Underlying() dssa.DssaRwLen {
+func (pd *proxyDssa) Underlying() dssa.Dssa {
 	return pd.underlying
 }
 
@@ -189,7 +189,7 @@ var _ dssa.Dssa = &proxyDssa{}
 var _ dssa.SessionManager = &proxyDssa{}
 
 func MakeProxyDssa(
-	lgr *slog.Logger, underlying dssa.DssaRwLen, handler ProxyHandler,
+	lgr *slog.Logger, underlying dssa.Dssa, handler ProxyHandler,
 ) ProxyDssa {
 	if handler == nil {
 		handler = &noOpHandler{lgr: lgr, underlying: underlying}

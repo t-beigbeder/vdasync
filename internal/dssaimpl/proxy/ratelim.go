@@ -13,7 +13,7 @@ import (
 
 type rateLimHandler struct {
 	lgr        *slog.Logger
-	underlying dssa.DssaRwLen
+	underlying dssa.Dssa
 	Ebl        *common.EvBdwLter
 }
 
@@ -28,7 +28,7 @@ type RateLimProxyHandler interface {
 }
 
 type RateLimitedDss interface {
-	dssa.DssaRwLen
+	dssa.Dssa
 	GetEbl() *common.EvBdwLter
 }
 
@@ -151,7 +151,7 @@ func (ph *rateLimHandler) Handle(fcName string, args *ProxyHdlArgs) *ProxyHdlRes
 	return ress
 }
 
-func MakeRateLimHandler(lgr *slog.Logger, underlying dssa.DssaRwLen, evFreq float64, bdw float64) RateLimProxyHandler {
+func MakeRateLimHandler(lgr *slog.Logger, underlying dssa.Dssa, evFreq float64, bdw float64) RateLimProxyHandler {
 	rlh := &rateLimHandler{
 		lgr:        lgr,
 		underlying: underlying,
@@ -181,7 +181,7 @@ func (r *rlDssa) GetEbl() *common.EvBdwLter {
 	return r.rlh.GetEbl()
 }
 
-func MakeRateLimitedDss(lgr *slog.Logger, underlying dssa.DssaRwLen, evr float64, bdw float64) RateLimitedDss {
+func MakeRateLimitedDss(lgr *slog.Logger, underlying dssa.Dssa, evr float64, bdw float64) RateLimitedDss {
 	handler := MakeRateLimHandler(lgr, underlying, evr, bdw)
 	dss := &rlDssa{
 		proxyDssa: &proxyDssa{lgr: lgr, underlying: underlying, handler: handler},

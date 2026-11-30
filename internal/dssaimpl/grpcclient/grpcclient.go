@@ -208,7 +208,7 @@ func (gc *grpcClient) GetReadCloser(path_ string) (io.ReadCloser, error) {
 	return &grpcReader{lgr: gc.lgr, gc: gc, path_: path_}, nil
 }
 
-// GetLenReadCloser implements [dssa.DssaRwLen].
+// GetLenReadCloser implements [dssa.Dssa].
 func (gc *grpcClient) GetLenReadCloser(path_ string) (io.ReadCloser, int64, error) {
 	gc.lgr.Debug("grpcClient.GetLenReadCloser", "path", path_)
 	if err := common.FileNameIsSafe(path.Base(path_), gc.crossOsSafe); err != nil {
@@ -230,7 +230,7 @@ func (gc *grpcClient) GetWriteCloser(path_ string) (io.WriteCloser, error) {
 	return &grpcWriter{lgr: gc.lgr, path_: path_, gc: gc, ln: -1}, nil
 }
 
-// GetLenWriteCloser implements [dssa.DssaRwLen].
+// GetLenWriteCloser implements [dssa.Dssa].
 func (gc *grpcClient) GetLenWriteCloser(path_ string, ln int64) (io.WriteCloser, error) {
 	if err := common.FileNameIsSafe(path.Base(path_), gc.crossOsSafe); err != nil {
 		return nil, err
@@ -263,7 +263,7 @@ func (gc *grpcClient) GetClient() remote.OpeDssaClient {
 	return gc.client
 }
 
-func MakeGrpcClient(lgr *slog.Logger, ctx context.Context, client remote.OpeDssaClient) dssa.DssaRwLen {
+func MakeGrpcClient(lgr *slog.Logger, ctx context.Context, client remote.OpeDssaClient) dssa.Dssa {
 	return &grpcClient{lgr: lgr, ctx: ctx, client: client, crossOsSafe: false}
 }
 

@@ -17,7 +17,7 @@ import (
 )
 
 type S3DssaWithMsts interface {
-	dssa.DssaRwLen
+	dssa.Dssa
 	RootPrefix() string
 	S3Repo() *s3common.S3RepoClient
 	Msts() metasts.MetaStorageSvc
@@ -166,7 +166,7 @@ func (s3m *s3MetaSts) GetReadCloser(path_ string) (io.ReadCloser, error) {
 	return s3m.s3repo.GetReadCloser(path.Join(s3m.rootPrefix, path_))
 }
 
-// GetLenReadCloser implements [dssa.DssaRwLen].
+// GetLenReadCloser implements [dssa.Dssa].
 func (s3m *s3MetaSts) GetLenReadCloser(path_ string) (io.ReadCloser, int64, error) {
 	de, err := s3m.Stat(path_)
 	if err != nil {

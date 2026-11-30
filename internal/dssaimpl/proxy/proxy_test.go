@@ -13,7 +13,7 @@ import (
 	"github.com/t-beigbeder/vdasync/internal/dssaimpl/localfiles"
 )
 
-func doTestProxy(t *testing.T, lgr *slog.Logger, sDss, tDss dssa.DssaRwLen, sHdl, tHdl ProxyHandler) {
+func doTestProxy(t *testing.T, lgr *slog.Logger, sDss, tDss dssa.Dssa, sHdl, tHdl ProxyHandler) {
 	sPDss, tPDss := sDss, tDss
 	if sHdl != nil {
 		sPDss = MakeProxyDssa(lgr, sDss, sHdl)

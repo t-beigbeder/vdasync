@@ -16,7 +16,7 @@ import (
 )
 
 type EncryptedDssa interface {
-	dssa.DssaRwLen
+	dssa.Dssa
 	Underlying() dssa.Dssa
 	Msts() metasts.MetaStorageSvc
 	SetSessionMonitor(SessionMonitor)
@@ -210,7 +210,7 @@ func (ed *encryptedDssaImpl) GetReadCloser(path_ string) (io.ReadCloser, error) 
 	return ed.doGetReadCloser(path_)
 }
 
-// GetLenReadCloser implements [dssa.DssaRwLen].
+// GetLenReadCloser implements [dssa.Dssa].
 func (ed *encryptedDssaImpl) GetLenReadCloser(path_ string) (io.ReadCloser, int64, error) {
 	ed.somethingServed()
 	de, err := ed.doStat(path_)
@@ -273,7 +273,7 @@ func (ed *encryptedDssaImpl) GetWriteCloser(path_ string) (io.WriteCloser, error
 	return ed.doGetWriteCloser(path_, -1)
 }
 
-// GetLenWriteCloser implements [dssa.DssaRwLen].
+// GetLenWriteCloser implements [dssa.Dssa].
 func (ed *encryptedDssaImpl) GetLenWriteCloser(path_ string, ln int64) (io.WriteCloser, error) {
 	ed.writingServed()
 	return ed.doGetWriteCloser(path_, ln)

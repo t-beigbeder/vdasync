@@ -46,7 +46,7 @@ func (sf *sftpClient) GetReadCloser(path_ string) (io.ReadCloser, error) {
 	return &sftpReader{reader: rr, cb: func() { sf.sfcs <- sfc }}, nil
 }
 
-// GetLenReadCloser implements [dssa.DssaRwLen].
+// GetLenReadCloser implements [dssa.Dssa].
 func (sf *sftpClient) GetLenReadCloser(path_ string) (io.ReadCloser, int64, error) {
 	de, err := sf.Stat(path_)
 	if err != nil {
@@ -217,7 +217,7 @@ type SftpClientFactory func(user, address, identity, knownHostsFile string) (*sf
 
 func MakeCsAvSftpClientDssa(
 	user, address, identity, root string, concurrency int,
-	factory SftpClientFactory, knownHostsFile string) (dssa.DssaRwLen, error) {
+	factory SftpClientFactory, knownHostsFile string) (dssa.Dssa, error) {
 	sfcs := make(chan *sftp.Client, concurrency+1)
 	for i := 0; i <= concurrency; i++ {
 		sfc, err := factory(user, address, identity, knownHostsFile)
@@ -232,7 +232,7 @@ func MakeCsAvSftpClientDssa(
 type DssaMaker struct{}
 
 // MakeDssa implements [dssa.DssaMaker].
-func (dmk *DssaMaker) MakeDssa(args ...any) (dssa.DssaRwLen, error) {
+func (dmk *DssaMaker) MakeDssa(args ...any) (dssa.Dssa, error) {
 	if len(args) != 6 {
 		return nil, fmt.Errorf("csavsftp.MakeDssa: 6 arguments required, %d given", len(args))
 	}

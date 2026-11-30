@@ -206,7 +206,7 @@ func (s *dssaImpl) Put(stream grpc.ClientStreamingServer[dssagrpc.PushedBlock, d
 		if wc == nil {
 			s.lgr.Debug("dssaImpl.Put", "path", gpb.Path, "ln", gpb.OptLen)
 			path_ = gpb.Path
-			dssaRw, ok := s.dssa_.(dssa.DssaRwLen)
+			dssaRw, ok := s.dssa_.(dssa.Dssa)
 			if gpb.OptLen >= 0 && !ok {
 				return errors.New("dss does not handle lengths on read/write")
 			}

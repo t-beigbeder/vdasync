@@ -140,7 +140,7 @@ func CopyEntry(dss dssa.Dssa, old, new_ string) error {
 	return wr.Close()
 }
 
-func RwLenCopyEntry(dss dssa.DssaRwLen, old, new_ string) error {
+func RwLenCopyEntry(dss dssa.Dssa, old, new_ string) error {
 	rr, ln, err := dss.GetLenReadCloser(old)
 	if err != nil {
 		return err

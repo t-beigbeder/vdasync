@@ -29,7 +29,7 @@ type IoErrOpts struct {
 
 type ioErrHandler struct {
 	lgr        *slog.Logger
-	underlying dssa.DssaRwLen
+	underlying dssa.Dssa
 	opts       *IoErrOpts
 	sesCount   int
 }
@@ -190,7 +190,7 @@ func (ph *ioErrHandler) Handle(fcName string, args *ProxyHdlArgs) *ProxyHdlRess 
 	return ress
 }
 
-func MakeIoErrHandler(lgr *slog.Logger, underlying dssa.DssaRwLen, opts *IoErrOpts) ProxyHandler {
+func MakeIoErrHandler(lgr *slog.Logger, underlying dssa.Dssa, opts *IoErrOpts) ProxyHandler {
 	ph := &ioErrHandler{
 		lgr:        lgr,
 		underlying: underlying,
@@ -204,8 +204,8 @@ type ioeDssa struct {
 }
 
 func MakeIoErrDss(
-	lgr *slog.Logger, underlying dssa.DssaRwLen, opts *IoErrOpts,
-) dssa.DssaRwLen {
+	lgr *slog.Logger, underlying dssa.Dssa, opts *IoErrOpts,
+) dssa.Dssa {
 	if opts == nil {
 		opts = &IoErrOpts{}
 	}

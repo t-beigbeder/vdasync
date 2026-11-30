@@ -139,7 +139,7 @@ func (d *localFiles) GetReadCloser(path_ string) (io.ReadCloser, error) {
 	return os.Open(path_)
 }
 
-// GetLenReadCloser implements [dssa.DssaRwLen].
+// GetLenReadCloser implements [dssa.Dssa].
 func (d *localFiles) GetLenReadCloser(path_ string) (io.ReadCloser, int64, error) {
 	if err := common.FileNameIsSafe(path.Base(path_), d.crossOsSafe); err != nil {
 		return nil, 0, err
@@ -163,7 +163,7 @@ func (d *localFiles) GetWriteCloser(path_ string) (io.WriteCloser, error) {
 	return os.Create(path_)
 }
 
-// GetLenWriteCloser implements [dssa.DssaRwLen].
+// GetLenWriteCloser implements [dssa.Dssa].
 func (d *localFiles) GetLenWriteCloser(path_ string, ln int64) (io.WriteCloser, error) {
 	wc, err := d.GetWriteCloser(path_)
 	if err != nil {
@@ -188,7 +188,7 @@ func (d *localFiles) Symlink(old string, new_ string) error {
 	return os.Symlink(old, new_)
 }
 
-func MakeLocalFilesDssa() dssa.DssaRwLen {
+func MakeLocalFilesDssa() dssa.Dssa {
 	return &localFiles{}
 }
 

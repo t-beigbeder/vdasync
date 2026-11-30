@@ -11,7 +11,7 @@ import (
 
 type noOpHandler struct {
 	lgr        *slog.Logger
-	underlying dssa.DssaRwLen
+	underlying dssa.Dssa
 }
 
 var _ ProxyHandler = &noOpHandler{}

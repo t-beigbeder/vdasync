@@ -21,7 +21,7 @@ type SessionMonitor interface {
 }
 
 type ProxyEncDssa interface {
-	dssa.DssaRwLen
+	dssa.Dssa
 	GetValueSetCb() func(string, []byte) error
 	GetEncryptedDssa() EncryptedDssa
 	StopSessionMonitor()
@@ -128,7 +128,7 @@ func (p *proxyDss) setValue(key string, val []byte) error {
 	return nil
 }
 
-func (p *proxyDss) checkProxied() (dssa.DssaRwLen, error) {
+func (p *proxyDss) checkProxied() (dssa.Dssa, error) {
 	p.mx.Lock()
 	defer p.mx.Unlock()
 	if p.dss == nil {
@@ -275,10 +275,10 @@ func (p *proxyDss) GetReadCloser(path_ string) (io.ReadCloser, error) {
 	return dss.GetReadCloser(path_)
 }
 
-// GetLenReadCloser implements [dssa.DssaRwLen].
+// GetLenReadCloser implements [dssa.Dssa].
 func (p *proxyDss) GetLenReadCloser(path_ string) (io.ReadCloser, int64, error) {
 	var (
-		dss dssa.DssaRwLen
+		dss dssa.Dssa
 		err error
 	)
 	if dss, err = p.checkProxied(); err != nil {
@@ -299,10 +299,10 @@ func (p *proxyDss) GetWriteCloser(path_ string) (io.WriteCloser, error) {
 	return dss.GetWriteCloser(path_)
 }
 
-// GetLenWriteCloser implements [dssa.DssaRwLen].
+// GetLenWriteCloser implements [dssa.Dssa].
 func (p *proxyDss) GetLenWriteCloser(path_ string, ln int64) (io.WriteCloser, error) {
 	var (
-		dss dssa.DssaRwLen
+		dss dssa.Dssa
 		err error
 	)
 	if dss, err = p.checkProxied(); err != nil {
