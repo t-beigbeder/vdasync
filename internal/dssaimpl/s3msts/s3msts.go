@@ -17,7 +17,7 @@ import (
 )
 
 type S3DssaWithMsts interface {
-	dssa.Dssa
+	dssa.DssaRwLen
 	RootPrefix() string
 	S3Repo() *s3common.S3RepoClient
 	Msts() metasts.MetaStorageSvc
@@ -166,8 +166,26 @@ func (s3m *s3MetaSts) GetReadCloser(path_ string) (io.ReadCloser, error) {
 	return s3m.s3repo.GetReadCloser(path.Join(s3m.rootPrefix, path_))
 }
 
+// GetLenReadCloser implements [dssa.DssaRwLen].
+func (s3m *s3MetaSts) GetLenReadCloser(path_ string) (io.ReadCloser, int64, error) {
+	de, err := s3m.Stat(path_)
+	if err != nil {
+		return nil, 0, err
+	}
+	rc, err := s3m.s3repo.GetReadCloser(path.Join(s3m.rootPrefix, path_))
+	if err != nil {
+		return nil, 0, err
+	}
+	return rc, de.Size, nil
+}
+
 // GetWriteCloser implements [dssa.Dssa].
 func (s3m *s3MetaSts) GetWriteCloser(path_ string) (io.WriteCloser, error) {
+	return s3m.GetLenWriteCloser(path_, -1)
+}
+
+// GetLenWriteCloser implements [dssa.Dssa].
+func (s3m *s3MetaSts) GetLenWriteCloser(path_ string, ln int64) (io.WriteCloser, error) {
 	de, err := s3m.getDe(path_)
 	if err != nil {
 		return nil, err
@@ -265,7 +283,11 @@ const (
 var _ dssa.Dssa = &s3MetaSts{}
 var _ dssa.SessionManager = &s3MetaSts{}
 
-func MakeS3MstsDssa(lgr *slog.Logger, profileName, bucketName, rootPrefix string, type_ int) (ds S3DssaWithMsts, err error) {
+func MakeS3MstsDssa(
+	lgr *slog.Logger, profileName, bucketName,
+	rootPrefix string, type_ int,
+) (ds S3DssaWithMsts, err error) {
+
 	var (
 		s3repo *s3common.S3RepoClient
 		msts   metasts.MetaStorageSvc
