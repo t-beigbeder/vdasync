@@ -44,6 +44,7 @@ def _c_ix(header, crp, clm, csz):
 
 def _to_inv(hs, crd, ifd, pfx, crp, clm, csz, szm, ext):
     cols_read = False
+    rp_ix, lm_ix, sz_ix = -1, -1, -1
     for line in crd:
         if not cols_read:
             cols_read = True
@@ -52,7 +53,7 @@ def _to_inv(hs, crd, ifd, pfx, crp, clm, csz, szm, ext):
             continue
         rel_path = line[rp_ix]
         if rel_path.startswith(pfx):
-            rel_path = rel_path[len(pfx) :]
+            rel_path = rel_path[len(pfx):]
         hc = hs.get(rel_path, "")
         ifd.write(f"{rel_path},0,{int(float(line[sz_ix])*int(szm))},{line[lm_ix]},0,,{hc}\n")
         sys.stderr.write(f"read {line} {rp_ix} {lm_ix}\n")
