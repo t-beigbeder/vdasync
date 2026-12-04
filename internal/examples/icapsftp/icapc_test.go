@@ -8,12 +8,13 @@ import (
 	"strings"
 	"testing"
 
-	icapclient "github.com/t-beigbeder/icap-client"
 	"github.com/stretchr/testify/require"
+	icapclient "github.com/t-beigbeder/icap-client"
+	"github.com/t-beigbeder/vdasync/internal/common"
 )
 
 func TestTextAgainstCIcapServer(t *testing.T) {
-	// t.Skip("interactive with test server")
+	t.Skip("interactive with test server")
 	serverAddr := "icap://127.0.0.1:1344/avscan"
 	httpReq, err := http.NewRequest(http.MethodGet, "http://someurl.com", nil)
 	require.NoError(t, err)
@@ -42,8 +43,9 @@ func TestTextAgainstCIcapServer(t *testing.T) {
 }
 
 func TestFileAgainstCIcapServer(t *testing.T) {
+	t.Skip("interactive with test server")
 	fn := "../../../tmp/exp-virus.csv"
-	fn = "../../../tmp/virus.zip"
+	// fn = "../../../tmp/virus.zip"
 	inf, err := os.Open(fn)
 	require.NoError(t, err)
 	fi, err := inf.Stat()
@@ -71,6 +73,11 @@ func TestFileAgainstCIcapServer(t *testing.T) {
 
 	resp, err := client.Do(req)
 	require.NoError(t, err)
-	_t := resp
-	_ = _t
+
+	lgr := common.DbgLogger()
+	sc := resp.StatusCode
+	xvf := resp.Header.Get("X-Violations-Found")
+	xif := resp.Header.Get("X-Infection-Found")
+	lgr.Debug("TestFileAgainstCIcapServer", "sc", sc, "xvf", xvf, "xif", xif)
+	lgr.Info("TestFileAgainstCIcapServer", "xvf", xvf, "xif", xif)
 }
