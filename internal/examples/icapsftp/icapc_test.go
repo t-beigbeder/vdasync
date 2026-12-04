@@ -81,3 +81,25 @@ func TestFileAgainstCIcapServer(t *testing.T) {
 	lgr.Debug("TestFileAgainstCIcapServer", "sc", sc, "xvf", xvf, "xif", xif)
 	lgr.Info("TestFileAgainstCIcapServer", "xvf", xvf, "xif", xif)
 }
+
+func TestVdaIcapCliantBase(t *testing.T) {
+	lgr := common.DbgLogger()
+	// t.Skip("interactive with test server")
+	fn := "../../../tmp/exp-virus.csv"
+	fn = "../../../tmp/virus.zip"
+	fn = "../../../tmp/basicConfig.yaml"
+	inf, err := os.Open(fn)
+	require.NoError(t, err)
+	fi, err := inf.Stat()
+	require.NoError(t, err)
+
+	ic, err := MakeVdaIcapClient(lgr, []string{"icap://127.0.0.1:1344/avscan"})
+	require.NoError(t, err)
+	wc, err := ic.GetLenWriteCloser(fn, fi.Size())
+	require.NoError(t, err)
+	ln, err := io.Copy(wc, inf)
+	require.NoError(t, err)
+	require.Equal(t, fi.Size(), ln)
+	err = wc.Close()
+	require.NoError(t, err)
+}
