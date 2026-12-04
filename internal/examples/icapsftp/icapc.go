@@ -9,9 +9,8 @@ import (
 )
 
 type vdaIcapcClient struct {
-	lgr          *slog.Logger
-	svAdIxs      chan int
-	serversAddrs []string // "icap://127.0.0.1:1344/avscan"
+	lgr   *slog.Logger
+	svAds chan string // "icap://127.0.0.1:1344/avscan"
 }
 
 var _ common.LgrSetter = &vdaIcapcClient{}
@@ -34,12 +33,27 @@ type VdaIcapResp struct {
 
 type VdaIcapClient interface {
 	common.LgrSetter
-	Respmod(rc io.ReadCloser) (*VdaIcapResp, error)
+	RespmodRequest(rc io.ReadCloser) (*VdaIcapResp, error)
 }
 
 var _ VdaIcapClient = &vdaIcapcClient{}
 
-func (ic *vdaIcapcClient) Respmod(rc io.ReadCloser) (*VdaIcapResp, error) {
+func (ic *vdaIcapcClient) RespmodRequest(
+	rc io.ReadCloser,
+) (*VdaIcapResp, error) {
+	if ic.lgr != nil {
+		ic.lgr.Debug("allocating")
+	}
+	svAd := <- ic.svAds
+	defer func() {
+		if ic.lgr != nil {
+			ic.lgr.Debug("releasing", "svAd", svAd)
+		}
+		ic.svAds <- svAd
+	}()
+	if ic.lgr != nil {
+		ic.lgr.Debug("allocated", "svAd", svAd)
+	}
 	return nil, nil
 }
 
@@ -47,6 +61,9 @@ func MakeVdaIcapClient(
 	lgr *slog.Logger,
 	serversAddrs []string,
 ) (VdaIcapClient, error) {
-
-	return &vdaIcapcClient{lgr: lgr, serversAddrs: serversAddrs}, nil
+	svAds := make(chan string, len(serversAddrs))
+	for _, serversAddr := range serversAddrs {
+		svAds <- serversAddr
+	}
+	return &vdaIcapcClient{lgr: lgr, svAds: svAds}, nil
 }
