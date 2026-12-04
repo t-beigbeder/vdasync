@@ -54,8 +54,11 @@ def _to_inv(hs, crd, ifd, pfx, crp, clm, csz, szm, ext):
         rel_path = line[rp_ix]
         if rel_path.startswith(pfx):
             rel_path = rel_path[len(pfx):]
+        lm = "T".join(line[lm_ix].split()) + "Z"
+        # RFC3339: 2026-12-04T06:35:28Z
         hc = hs.get(rel_path, "")
-        ifd.write(f"{rel_path},0,{int(float(line[sz_ix])*int(szm))},{line[lm_ix]},0,,{hc}\n")
+        ifd.write(
+            f"{rel_path},0,{int(float(line[sz_ix])*int(szm))},{lm},0,,{hc}\n")
         sys.stderr.write(f"read {line} {rp_ix} {lm_ix}\n")
 
 
@@ -65,6 +68,8 @@ def main():
     cfn, hfn, ifn, pfx, crp, clm, csz, szm = sys.argv[1:]
     hs = _hload(hfn)
     ext = pathlib.Path(hfn).suffix
+    if len(ext):
+        ext = ext[1:]
     with open(cfn) as cfd:
         crd = csv.reader(cfd)
         with open(ifn, "w") as ifd:
