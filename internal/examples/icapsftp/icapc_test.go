@@ -1,0 +1,76 @@
+package icapsftp
+
+import (
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"strings"
+	"testing"
+
+	icapclient "github.com/t-beigbeder/icap-client"
+	"github.com/stretchr/testify/require"
+)
+
+func TestTextAgainstCIcapServer(t *testing.T) {
+	// t.Skip("interactive with test server")
+	serverAddr := "icap://127.0.0.1:1344/avscan"
+	httpReq, err := http.NewRequest(http.MethodGet, "http://someurl.com", nil)
+	require.NoError(t, err)
+	httpResp := &http.Response{
+		Status:     "200 OK",
+		StatusCode: http.StatusOK,
+		Proto:      "HTTP/1.0",
+		ProtoMajor: 1,
+		ProtoMinor: 0,
+		Header: http.Header{
+			"Content-Type":   []string{"plain/text"},
+			"Content-Length": []string{"19"},
+		},
+		ContentLength: 19,
+		Body:          io.NopCloser(strings.NewReader("This is a GOOD FILE")),
+	}
+	req, err := icapclient.NewRequest(t.Context(), icapclient.MethodRESPMOD, serverAddr, httpReq, httpResp)
+	require.NoError(t, err)
+	client, err := icapclient.NewClient()
+	require.NoError(t, err)
+
+	resp, err := client.Do(req)
+	require.NoError(t, err)
+	_t := resp
+	_ = _t
+}
+
+func TestFileAgainstCIcapServer(t *testing.T) {
+	fn := "../../../tmp/exp-virus.csv"
+	fn = "../../../tmp/virus.zip"
+	inf, err := os.Open(fn)
+	require.NoError(t, err)
+	fi, err := inf.Stat()
+	require.NoError(t, err)
+	serverAddr := "icap://127.0.0.1:1344/avscan"
+	httpReq, err := http.NewRequest(http.MethodGet, "http://someurl.com", nil)
+	require.NoError(t, err)
+	httpResp := &http.Response{
+		Status:     "200 OK",
+		StatusCode: http.StatusOK,
+		Proto:      "HTTP/1.0",
+		ProtoMajor: 1,
+		ProtoMinor: 0,
+		Header: http.Header{
+			"Content-Type":   []string{"application/octet-stream"},
+			"Content-Length": []string{fmt.Sprintf("%d", fi.Size())},
+		},
+		ContentLength: fi.Size(),
+		Body:          inf,
+	}
+	req, err := icapclient.NewRequest(t.Context(), icapclient.MethodRESPMOD, serverAddr, httpReq, httpResp)
+	require.NoError(t, err)
+	client, err := icapclient.NewClient()
+	require.NoError(t, err)
+
+	resp, err := client.Do(req)
+	require.NoError(t, err)
+	_t := resp
+	_ = _t
+}
