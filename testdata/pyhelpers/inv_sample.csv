@@ -1,0 +1,4 @@
+NotThis,FullFilePath,LastModified,NotThat,SizeMB
+x,"/no/prefix/a/b/c.txt","2017-02-20 17:17:27",y,0.123456
+x,"/no/prefix/d/e/f.txt","2023-06-27 08:49:49",y,12.345678
+x,"/not/a/prefix/g/h/i.txt","2023-06-27 08:49:51",y,0
