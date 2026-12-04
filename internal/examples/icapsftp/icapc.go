@@ -25,35 +25,23 @@ func (ic *vdaIcapcClient) SetLgr(lgr *slog.Logger) {
 	ic.lgr = lgr
 }
 
-type VdaIcapResp struct {
-	ViolationsFound bool
-	StatusCode      int
-	Header          http.Header
-}
-
 type VdaIcapClient interface {
 	common.LgrSetter
-	RespmodRequest(rc io.ReadCloser) (*VdaIcapResp, error)
+	GetLenWriteCloser(string, int64) (io.WriteCloser, error)
 }
 
 var _ VdaIcapClient = &vdaIcapcClient{}
 
-func (ic *vdaIcapcClient) RespmodRequest(
-	rc io.ReadCloser,
-) (*VdaIcapResp, error) {
-	if ic.lgr != nil {
-		ic.lgr.Debug("allocating")
-	}
-	svAd := <- ic.svAds
+func (ic *vdaIcapcClient) GetLenWriteCloser(
+	name string, ln int64,
+) (io.WriteCloser, error) {
+	ic.lgr.Debug("allocating")
+	svAd := <-ic.svAds
 	defer func() {
-		if ic.lgr != nil {
-			ic.lgr.Debug("releasing", "svAd", svAd)
-		}
+		ic.lgr.Debug("releasing", "svAd", svAd)
 		ic.svAds <- svAd
 	}()
-	if ic.lgr != nil {
-		ic.lgr.Debug("allocated", "svAd", svAd)
-	}
+	ic.lgr.Debug("allocated", "svAd", svAd)
 	return nil, nil
 }
 
@@ -61,6 +49,9 @@ func MakeVdaIcapClient(
 	lgr *slog.Logger,
 	serversAddrs []string,
 ) (VdaIcapClient, error) {
+	if lgr == nil {
+		lgr = common.GetNullLogger()
+	}
 	svAds := make(chan string, len(serversAddrs))
 	for _, serversAddr := range serversAddrs {
 		svAds <- serversAddr
