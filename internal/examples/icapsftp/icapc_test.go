@@ -76,18 +76,19 @@ func TestFileAgainstCIcapServer(t *testing.T) {
 
 	lgr := common.DbgLogger()
 	sc := resp.StatusCode
-	xvf := resp.Header.Get("X-Violations-Found")
+	xvfp := resp.Header.Get("X-Violations-Found")
+	xvfs := resp.Header.Get("X-Violation-Found")
 	xif := resp.Header.Get("X-Infection-Found")
-	lgr.Debug("TestFileAgainstCIcapServer", "sc", sc, "xvf", xvf, "xif", xif)
-	lgr.Info("TestFileAgainstCIcapServer", "xvf", xvf, "xif", xif)
+	lgr.Debug("TestFileAgainstCIcapServer", "sc", sc, "xvfp", xvfp, "xvfs", xvfs, "xif", xif)
+	lgr.Info("TestFileAgainstCIcapServer", "sc", sc, "xvfp", xvfp, "xvfs", xvfs, "xif", xif)
 }
 
-func TestVdaIcapCliantBase(t *testing.T) {
+func TestVdaIcapClientBase(t *testing.T) {
 	lgr := common.DbgLogger()
-	// t.Skip("interactive with test server")
+	t.Skip("interactive with test server")
 	fn := "../../../tmp/exp-virus.csv"
-	fn = "../../../tmp/virus.zip"
-	fn = "../../../tmp/basicConfig.yaml"
+	// fn = "../../../tmp/virus.zip"
+	// fn = "../../../tmp/basicConfig.yaml"
 	inf, err := os.Open(fn)
 	require.NoError(t, err)
 	fi, err := inf.Stat()

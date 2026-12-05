@@ -12,8 +12,10 @@ import (
 )
 
 type vdaIcapcClient struct {
-	lgr   *slog.Logger
-	svAds chan string // "icap://127.0.0.1:1344/avscan"
+	lgr    *slog.Logger
+	svAds  chan string // "icap://127.0.0.1:1344/avscan"
+	ageRec string
+	ageId  string
 }
 
 var _ common.LgrSetter = &vdaIcapcClient{}
@@ -31,6 +33,8 @@ func (ic *vdaIcapcClient) SetLgr(lgr *slog.Logger) {
 type VdaIcapClient interface {
 	common.LgrSetter
 	GetLenWriteCloser(string, int64) (io.WriteCloser, error)
+	GetAgeRec() string
+	GetAgeId() string
 }
 
 var _ VdaIcapClient = &vdaIcapcClient{}
@@ -67,9 +71,15 @@ func (ic *vdaIcapcClient) respmodReq(svAd string, name string, ln int64, rc io.R
 		return err
 	}
 	sc := resp.StatusCode
-	xvf := resp.Header.Get("X-Violations-Found")
+	xvfp := resp.Header.Get("X-Violations-Found")
+	xvfs := resp.Header.Get("X-Violation-Found")
 	xif := resp.Header.Get("X-Infection-Found")
-	ic.lgr.Debug("respmodReq", "sc", sc, "xvf", xvf, "xif", xif)
+	ic.lgr.Debug("respmodReq", "sc", sc, "xvfp", xvfp, "xvfs", xvfs, "xif", xif)
+	if xvfp != "" || xvfs != "" || xif != "" {
+		return fmt.Errorf(
+			"respmodReq X-Violations-Found %s X-Violation-Found %s X-Infection-Found %s",
+			xvfp, xvfs, xif)
+	}
 	return nil
 }
 
@@ -87,14 +97,27 @@ func (ic *vdaIcapcClient) GetLenWriteCloser(
 	go func() {
 		var err error
 		defer func() {
-			if err != nil {
-				ir.err = err
+			cErr := ir.Close()
+			if err == nil {
+				err = cErr
 			}
-			ir.Close()
+			ic.lgr.Debug("vdaIcapcClient.GetLenWriteCloser", "err", err)
+			iw.readIsDone <- err
 		}()
 		err = ic.respmodReq(svAd, name, ln, ir)
+		ic.lgr.Debug("vdaIcapcClient: respmodReq", "err", err)
 	}()
 	return iw, nil
+}
+
+// GetAgeRec implements [VdaIcapClient].
+func (ic *vdaIcapcClient) GetAgeRec() string {
+	return ic.ageRec
+}
+
+// GetAgeId implements [VdaIcapClient].
+func (ic *vdaIcapcClient) GetAgeId() string {
+	return ic.ageId
 }
 
 func MakeVdaIcapClient(
@@ -104,9 +127,16 @@ func MakeVdaIcapClient(
 	if lgr == nil {
 		lgr = common.GetNullLogger()
 	}
+	ageRec, ageId, err := common.AgeNewKeyPair()
+	if err != nil {
+		return nil, err
+	}
 	svAds := make(chan string, len(serversAddrs))
 	for _, serversAddr := range serversAddrs {
 		svAds <- serversAddr
 	}
-	return &vdaIcapcClient{lgr: lgr, svAds: svAds}, nil
+	return &vdaIcapcClient{
+		lgr: lgr, svAds: svAds,
+		ageRec: ageRec, ageId: ageId,
+	}, nil
 }
