@@ -83,7 +83,7 @@ func (ic *vdaIcapcClient) GetLenWriteCloser(
 		ic.svAds <- svAd
 	}()
 	ic.lgr.Debug("allocated", "svAd", svAd)
-	ir, iw := newIcWriter()
+	ir, iw := newIcWriter(ic.lgr)
 	go func() {
 		var err error
 		defer func() {
