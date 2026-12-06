@@ -5,12 +5,15 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"path"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 	icapclient "github.com/t-beigbeder/icap-client"
 	"github.com/t-beigbeder/vdasync/internal/common"
+	"github.com/t-beigbeder/vdasync/internal/dssaimpl/sftpc"
+	"github.com/t-beigbeder/vdasync/internal/sftputil"
 )
 
 func TestTextAgainstCIcapServer(t *testing.T) {
@@ -103,4 +106,33 @@ func TestVdaIcapClientBase(t *testing.T) {
 	require.Equal(t, fi.Size(), ln)
 	err = wc.Close()
 	require.NoError(t, err)
+}
+
+func TestIcapSftpDssa(t *testing.T) {
+	// t.Skip("interactive with test server")
+	user, address, identity, root := sftpc.GetSftpEnv()
+	lgr := common.DbgLogger()
+	icsDss, err := MakeIcapSftpDssa(
+		lgr,
+		user, address, identity, root, 0, sftputil.GetSftpClient, "",
+		&IcapSftpOptions{ServersAddrs: []string{"icap://127.0.0.1:1344/avscan"}},
+	)
+	require.NoError(t, err)
+	des, err := icsDss.List("/")
+	require.NoError(t, err)
+	_ = des
+
+	tds := t.TempDir()
+	fns := path.Join(tds, "TestIcapSftpDssa.dat")
+	err = common.MakeTextTestFile(fns, 66666)
+	require.NoError(t, err)
+	rr, err := os.Open(fns)
+	require.NoError(t, err)
+	defer rr.Close()
+	wr, err := icsDss.GetLenWriteCloser("TestIcapSftpDssa.dat", 66666)
+	require.NoError(t, err)
+	defer wr.Close()
+	ln, err := io.Copy(wr, rr)
+	require.NoError(t, err)
+	require.Equal(t, int64(66666), ln)
 }
