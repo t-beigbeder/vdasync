@@ -87,23 +87,3 @@ func TestInventoryCheckInvFile(t *testing.T) {
 	require.Contains(t, oplm2.GetOlm().Sessions, "ds")
 	require.Contains(t, oplm2.GetOlm().Sessions, "di")
 }
-
-func TestInventoryCheckInvFile(t *testing.T) {
-	t.Skip("just to check an inv file")
-	std := t.TempDir()
-	ctd := t.TempDir()
-	cPath := "/tmp/inv_sample.csv"
-	ttd := t.TempDir()
-	oplm, err := makeTestM2fManager(common.GetLogger(), path.Join(ctd, "m2f.opl"), 0, true, std, ttd)
-	require.NoError(t, err)
-	require.Contains(t, oplm.GetOlm().Sessions, "di")
-	iTs := oplm.GetOlm().Sessions["di"].ReferenceTime
-
-	require.NoError(t, InventoryCsvImport(oplm, iTs, cPath, "md5"))
-	require.NoError(t, oplm.Close())
-
-	oplm2, err := openTestM2fManagerRO(common.GetLogger(), path.Join(ctd, "m2f.opl"), true)
-	require.NoError(t, err)
-	require.Contains(t, oplm2.GetOlm().Sessions, "ds")
-	require.Contains(t, oplm2.GetOlm().Sessions, "di")
-}
