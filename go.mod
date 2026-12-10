@@ -20,6 +20,7 @@ require (
 )
 
 require (
+	code.waarp.fr/lib/icap v1.0.0
 	filippo.io/hpke v0.4.0 // indirect
 	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.29 // indirect
 	github.com/aws/aws-sdk-go-v2/credentials v1.21.7 // indirect
@@ -38,7 +39,6 @@ require (
 	github.com/aws/smithy-go v1.28.13 // indirect
 	github.com/egirna/icap v0.3.2 // indirect
 	github.com/kr/fs v0.1.0 // indirect
-	github.com/t-beigbeder/icap-client v0.0.0-20261204085453-40d7c8e44f7f // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	golang.org/x/net v0.63.0 // indirect
 	golang.org/x/text v0.44.0 // indirect

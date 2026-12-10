@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	icapclient "github.com/t-beigbeder/icap-client"
+	"code.waarp.fr/lib/icap"
 	"github.com/t-beigbeder/vdasync/internal/common"
 )
 
@@ -48,25 +48,25 @@ func (ic *vdaIcapcClient) respmodReq(svAd string, name string, ln int64, rc io.R
 	httpResp := &http.Response{
 		Status:     "200 OK",
 		StatusCode: http.StatusOK,
-		Proto:      "HTTP/1.0",
+		Proto:      "HTTP/1.1",
 		ProtoMajor: 1,
-		ProtoMinor: 0,
+		ProtoMinor: 1,
 		Header: http.Header{
 			"Content-Type":   []string{"application/octet-stream"},
 			"Content-Length": []string{fmt.Sprintf("%d", ln)},
 		},
 		ContentLength: ln,
 		Body:          rc,
+		Request: httpReq,
 	}
-	req, err := icapclient.NewRequest(context.Background(), icapclient.MethodRESPMOD, svAd, httpReq, httpResp)
+	req, err := icap.NewRespModRequest(svAd, httpResp, icap.NoPreview)
 	if err != nil {
 		return err
 	}
-	client, err := icapclient.NewClient()
-	if err != nil {
-		return err
-	}
-	resp, err := client.Do(req)
+	req.Header.Set("Host", svAd)
+	req.Header.Set("Allow", "204")
+	client := &icap.Client{}
+	resp, err := client.Do(context.Background(), req)
 	if err != nil {
 		return err
 	}
