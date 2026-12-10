@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path"
+	"strings"
 
 	"github.com/t-beigbeder/vdasync/config"
 	"github.com/t-beigbeder/vdasync/internal/cli"
@@ -29,6 +30,9 @@ func RunSftpPlugin() {
 		sftpRoot    = flag.String("sftproot", "", "root path from SFTP server root where files are served")
 		sftpKHFile  = flag.String("sftpkhfile", "", "known_hosts file, defaults to $HOME/.ssh/known_hosts")
 		sftpNoHKC   = flag.Bool("sftpnohkc", false, "ignore host key, insecure, equivalent of ssh StrictHostKeychecking=no")
+		icapSvAds   = flag.String("issas", "",
+			"list of comma separated urls for icap backends like \"icap://127.0.0.1:1344/avscan\"")
+		icapSftpCacheDir = flag.String("iskhd", "", "cache directory for files scanned")
 	)
 	cf := cli.CommonFlags()
 	flag.Parse()
@@ -62,10 +66,17 @@ func RunSftpPlugin() {
 	if *sftpRoot == "" {
 		common.Fatal(lgr, errors.New("sftproot empty"))
 	}
+	if *icapSvAds == "" {
+		common.Fatal(lgr, errors.New("issas empty"))
+	}
+
+	opts := &icapsftp.IcapSftpOptions{
+		CacheDir: *icapSftpCacheDir, ServersAddrs: strings.Split(*icapSvAds, ","),
+	}
 	dss, err := icapsftp.MakeIcapSftpDssa(
 		lgr,
 		*sftpUser, *sftpAddress, *sftpIdent, *sftpRoot,
-		*cf.ConcurrencyFlag, sftputil.GetSftpClient, knownHostsFile)
+		*cf.ConcurrencyFlag, sftputil.GetSftpClient, knownHostsFile, opts)
 	if err != nil {
 		common.Fatal(lgr, fmt.Errorf("icapsftp.MakeIcapSftpDssa: %s: %v", exe, err))
 	}
