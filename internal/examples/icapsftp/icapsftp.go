@@ -1,9 +1,11 @@
 package icapsftp
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
+	"os"
 
 	"github.com/t-beigbeder/vdasync/dssa"
 	"github.com/t-beigbeder/vdasync/internal/dssaimpl/proxy"
@@ -11,9 +13,16 @@ import (
 	"github.com/t-beigbeder/vdasync/internal/sftputil"
 )
 
+type IcapSftpOptions struct {
+	CacheDir     string   // defaults to OS temp dir
+	ServersAddrs []string // "icap://127.0.0.1:1344/avscan"
+}
+
 type icapSftpHandler struct {
 	lgr        *slog.Logger
+	opts       *IcapSftpOptions
 	underlying dssa.Dssa
+	ic         VdaIcapClient
 }
 
 var _ proxy.ProxyHandler = &icapSftpHandler{}
@@ -56,17 +65,15 @@ func (ph *icapSftpHandler) Handle(fcName string, args *proxy.ProxyHdlArgs) *prox
 	case "RClose":
 		ress.Err = args.RC.Close()
 	case "GetWriteCloser":
-		var uwc io.WriteCloser
-		if uwc, ress.Err = ph.underlying.GetWriteCloser(args.Path); ress.Err != nil {
-			break
-		}
-		ress.WC = makePWriter(ph, uwc)
+		ress.Err = errors.New("icapSftpHandler cannot implement GetWriteCloser, use GetLenWriteCloser")
 	case "GetLenWriteCloser":
-		var uwc io.WriteCloser
-		if uwc, ress.Err = ph.underlying.GetLenWriteCloser(args.Path, args.Ln); ress.Err != nil {
-			break
+		if args.Ln < 0 {
+			ress.Err = errors.New("icapSftpHandler cannot handle missing length on GetLenWriteCloser")
 		}
-		ress.WC = makePWriter(ph, uwc)
+		ress.WC = &pWriterImpl{
+			lgr: ph.lgr, underlying: ph.underlying, ic: ph.ic, opts: ph.opts,
+			path_: args.Path, ln: args.Ln,
+		}
 	case "Write":
 		ress.NRdWr, ress.Err = args.WC.Write(args.Buf)
 	case "WClose":
@@ -95,16 +102,30 @@ func MakeIcapSftpDssa(
 	user, address, identity, root string,
 	concurrency int,
 	factory sftpc.SftpClientFactory, knownHostsFile string,
+	opts *IcapSftpOptions,
 ) (dssa.Dssa, error) {
+	if opts == nil {
+		return nil, errors.New("IcapSftpOptions is nil")
+	}
+	if len(opts.ServersAddrs) == 0 {
+		return nil, errors.New("IcapSftpOptions.ServersAddrs is empty")
+	}
+	if opts.CacheDir == "" {
+		opts.CacheDir = os.TempDir()
+	}
 	underlying, err := sftpc.MakeSftpClientDssa(
 		user, address, identity, root,
 		concurrency, sftputil.GetSftpClient, knownHostsFile)
 	if err != nil {
 		return nil, err
 	}
+	ic, err := MakeVdaIcapClient(lgr.With("icap", true), opts.ServersAddrs)
+	if err != nil {
+		return nil, err
+	}
 	pd := proxy.MakeProxyDssa(
 		lgr, underlying,
-		&icapSftpHandler{lgr: lgr, underlying: underlying},
+		&icapSftpHandler{lgr: lgr, underlying: underlying, opts: opts, ic: ic},
 	)
 	return pd, nil
 }
