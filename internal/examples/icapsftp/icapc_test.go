@@ -34,7 +34,7 @@ func TestTextAgainstCIcapServer(t *testing.T) {
 		},
 		ContentLength: 19,
 		Body:          io.NopCloser(strings.NewReader("This is a GOOD FILE")),
-		Request: httpReq,
+		Request:       httpReq,
 	}
 	icapRequest, err := icap.NewRespModRequest(serverAddr, httpResp, icap.NoPreview)
 	require.NoError(t, err)
@@ -79,7 +79,7 @@ func TestFileAgainstCIcapServer(t *testing.T) {
 		},
 		ContentLength: fi.Size(),
 		Body:          inf,
-		Request: httpReq,
+		Request:       httpReq,
 	}
 	icapRequest, err := icap.NewRespModRequest(serverAddr, httpResp, icap.NoPreview)
 	require.NoError(t, err)

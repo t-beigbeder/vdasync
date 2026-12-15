@@ -9,7 +9,7 @@ import (
 )
 
 func TestLog(t *testing.T) {
-	sll := os.Getenv("GO_TEST_LOG_LEVEL")
+	sll := GetTestEnv("GO_TEST_LOG_LEVEL")
 	GetLogger().Error("an error message", "with", "that", "GO_TEST_LOG_LEVEL", sll)
 	GetLogger().Info("a message", "with", "that")
 	GetLogger().Debug("another message", "that is for", "debug")
@@ -48,4 +48,10 @@ func TestMakeSimpleTestFilesTree(t *testing.T) {
 	td := t.TempDir()
 	require.NoError(t, MakeSimpleTestFilesTree(td))
 	require.NoError(t, UpdateSimpleTestsFilesTree(td))
+}
+
+func TestGetenv(t *testing.T) {
+	t.Skip("interactive")
+	require.NotEmpty(t, GetTestEnv("HOME"))
+	require.Equal(t, "poc-proxy:22", GetTestEnv("OTVL_TEST_SF_AD"))
 }

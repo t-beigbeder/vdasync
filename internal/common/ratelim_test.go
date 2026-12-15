@@ -2,7 +2,6 @@ package common
 
 import (
 	"context"
-	"os"
 	"sync"
 	"testing"
 	"time"
@@ -12,7 +11,7 @@ import (
 )
 
 func TestSimpleLter(t *testing.T) {
-	if os.Getenv("OTVL_TEST_FULL") == "" {
+	if GetTestEnv("OTVL_TEST_FULL") == "" {
 		t.Skip("OTVL_TEST_FULL not set")
 	}
 	ctx := context.Background()
@@ -32,7 +31,7 @@ func TestSimpleLter(t *testing.T) {
 }
 
 func TestLterCb(t *testing.T) {
-	if os.Getenv("OTVL_TEST_FULL") == "" {
+	if GetTestEnv("OTVL_TEST_FULL") == "" {
 		t.Skip("OTVL_TEST_FULL not set")
 	}
 	lgr := GetLogger()
@@ -77,7 +76,7 @@ func TestLargeCbLter(t *testing.T) {
 }
 
 func TestSlowMotionLter(t *testing.T) {
-	if os.Getenv("OTVL_TEST_FULL") == "" {
+	if GetTestEnv("OTVL_TEST_FULL") == "" {
 		t.Skip("OTVL_TEST_FULL not set")
 	}
 	lgr := GetLogger()
@@ -119,7 +118,7 @@ func TestEvBdwLterCountsOnly(t *testing.T) {
 }
 
 func TestEvBdwLterEvOnly(t *testing.T) {
-	if os.Getenv("OTVL_TEST_FULL") == "" {
+	if GetTestEnv("OTVL_TEST_FULL") == "" {
 		t.Skip("OTVL_TEST_FULL not set")
 	}
 	lgr := GetLogger()
@@ -229,7 +228,7 @@ func TestParseEvBdwbRates(t *testing.T) {
 }
 
 func TestCancelEvLter(t *testing.T) {
-	if os.Getenv("OTVL_TEST_FULL") == "" {
+	if GetTestEnv("OTVL_TEST_FULL") == "" {
 		t.Skip("OTVL_TEST_FULL not set")
 	}
 	lgr := GetLogger()

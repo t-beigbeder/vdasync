@@ -2,7 +2,6 @@ package cli
 
 import (
 	"context"
-	"os"
 	"path"
 	"testing"
 
@@ -52,7 +51,7 @@ func TestServiceList(t *testing.T) {
 }
 
 func TestServiceLatencyRaw(t *testing.T) {
-	if os.Getenv("OTVL_TEST_FULL") == "" {
+	if common.GetTestEnv("OTVL_TEST_FULL") == "" {
 		t.Skip("OTVL_TEST_FULL not set")
 	}
 	// will take ~ 5s
@@ -72,7 +71,7 @@ func TestServiceLatencyRaw(t *testing.T) {
 }
 
 func TestServiceLatencySimulNet(t *testing.T) {
-	if os.Getenv("OTVL_TEST_FULL") == "" {
+	if common.GetTestEnv("OTVL_TEST_FULL") == "" {
 		t.Skip("OTVL_TEST_FULL not set")
 	}
 	// will take ~ 5s
@@ -92,7 +91,7 @@ func TestServiceLatencySimulNet(t *testing.T) {
 }
 
 func TestServiceLatencySimulCompute(t *testing.T) {
-	if os.Getenv("OTVL_TEST_FULL") == "" {
+	if common.GetTestEnv("OTVL_TEST_FULL") == "" {
 		t.Skip("OTVL_TEST_FULL not set")
 	}
 	// will take ~ 5s

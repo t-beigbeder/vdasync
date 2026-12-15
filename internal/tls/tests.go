@@ -11,10 +11,10 @@ import (
 )
 
 func getCertDirs(testDir string, hosts []string) (string, string, string, string) {
-	if os.Getenv("OTVL_TEST_CACHE") == "" {
+	if common.GetTestEnv("OTVL_TEST_CACHE") == "" {
 		return testDir, testDir, testDir, testDir
 	}
-	tcd := os.Getenv("OTVL_TEST_CERTS_DIR")
+	tcd := common.GetTestEnv("OTVL_TEST_CERTS_DIR")
 	if tcd == "" {
 		tcd = path.Join(os.TempDir(), "otvl_test_certs")
 	}
@@ -26,7 +26,7 @@ func getCertDirs(testDir string, hosts []string) (string, string, string, string
 }
 
 func makeCertIf(certDir string, maker func() error) error {
-	if os.Getenv("OTVL_TEST_CACHE") == "" {
+	if common.GetTestEnv("OTVL_TEST_CACHE") == "" {
 		return maker()
 	}
 	ffn := path.Join(certDir, "done.flag")

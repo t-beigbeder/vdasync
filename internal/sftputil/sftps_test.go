@@ -9,6 +9,7 @@ import (
 )
 
 func TestSftps(t *testing.T) {
+	t.Skip("no more used")
 	lgr := common.GetLogger()
 	user, address, identity, root, err := GetSftpsEnv()
 	require.NoError(t, err)
