@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"path"
 	"testing"
 
 	"github.com/pkg/sftp"
@@ -49,7 +50,7 @@ func GetSftpEnv() (user, address, identity, root string) {
 }
 
 func GetTestSftpClient(user, address, identity, _ string) (*sftp.Client, error) {
-	key, err := os.ReadFile("/local/tmp/id_ssh_test")
+	key, err := os.ReadFile(identity)
 	if err != nil {
 		return nil, err
 	}
@@ -58,7 +59,8 @@ func GetTestSftpClient(user, address, identity, _ string) (*sftp.Client, error) 
 		return nil, err
 	}
 	algorithms := ssh.SupportedAlgorithms()
-	khlns, err := common.FileLines("/local/tmp/known_hosts")
+	knownHostsFile := path.Join(os.Getenv("HOME"), ".ssh", "known_hosts")
+	khlns, err := common.FileLines(knownHostsFile)
 	if err != nil {
 		return nil, err
 	}

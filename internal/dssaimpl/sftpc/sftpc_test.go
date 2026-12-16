@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"os"
+	"path"
 	"sync"
 	"testing"
 
@@ -127,7 +129,8 @@ func TestConcurrency(t *testing.T) {
 
 func TestKnownHosts(t *testing.T) {
 	SkipIf(t)
-	lns, err := common.FileLines("/local/tmp/known_hosts")
+	knownHostsFile := path.Join(os.Getenv("HOME"), ".ssh", "known_hosts")
+	lns, err := common.FileLines(knownHostsFile)
 	require.NoError(t, err)
 	_ = lns
 	for _, ln := range lns {
