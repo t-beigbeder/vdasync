@@ -54,4 +54,7 @@ func TestGetenv(t *testing.T) {
 	t.Skip("interactive")
 	require.NotEmpty(t, GetTestEnv("HOME"))
 	require.Equal(t, "poc-proxy:22", GetTestEnv("OTVL_TEST_SF_AD"))
+	require.Empty(t, GetTestEnv("NONOTestGetenv"))
+	SetTestEnv("NONOTestGetenv", "yes")
+	require.Equal(t, "yes", GetTestEnv("NONOTestGetenv"))
 }

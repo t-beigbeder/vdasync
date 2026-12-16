@@ -449,7 +449,8 @@ func doLatency(sc *ServiceCtx) error {
 }
 
 func doFtGen(sc *ServiceCtx) error {
-	return common.FileTreeGenerate(sc.Root, sc.Count/1000, sc.Count, 3, sc.Size, false, sc.Concurrency)
+	common.SetTestEnv("OTVL_TEST_FT_LNK", "10000")
+	return common.FileTreeGenerate(sc.Root, sc.Count/1000+1, sc.Count, 3, sc.Size, false, sc.Concurrency)
 }
 
 func doOplCreate(sc *ServiceCtx) error {

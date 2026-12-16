@@ -9,6 +9,12 @@ import (
 func TestFileTreeGenerateSmall(t *testing.T) {
 	td := t.TempDir()
 	require.NoError(t, FileTreeGenerate(td, 100, 30000, 2, 1024, false, 0))
+	td2 := t.TempDir()
+	SetTestEnv("OTVL_TEST_FT_LNK", "5000")
+	require.NoError(t, FileTreeGenerate(td2, 100, 30000, 2, 1024, false, 0))
+	td3 := t.TempDir()
+	SetTestEnv("OTVL_TEST_FT_LNK", "1000")
+	require.NoError(t, FileTreeGenerate(td3, 100, 30000, 2, 1024, false, 0))
 	require.True(t, true)
 }
 
