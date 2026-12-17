@@ -89,7 +89,7 @@ func TestOplWalker(t *testing.T) {
 	require.NoError(t, err)
 	require.Contains(t, oplm.GetOlm().Sessions, "di")
 	iTs := oplm.GetOlm().Sessions["di"].ReferenceTime
-	require.NoError(t, InventoryCsvImport(oplm, iTs, cPath, "md5"))
+	require.NoError(t, InventoryCsvImport(lgr, oplm, iTs, cPath, "md5"))
 	require.NoError(t, oplm.Close())
 
 	csvPath := path.Join(ltd, "oplm.csv")
@@ -148,7 +148,7 @@ func TestOplBadSession(t *testing.T) {
 	require.NoError(t, err)
 	require.Contains(t, oplm.GetOlm().Sessions, "ds")
 	iTs := oplm.GetOlm().Sessions["ds"].ReferenceTime
-	require.NoError(t, InventoryCsvImport(oplm, iTs, cPath, "md5"))
+	require.NoError(t, InventoryCsvImport(lgr, oplm, iTs, cPath, "md5"))
 	require.NoError(t, oplm.Close())
 	require.Contains(t, oplm.GetOlm().Sessions, "di")
 	ow := NewOplWalker(

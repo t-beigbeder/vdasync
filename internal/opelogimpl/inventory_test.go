@@ -28,11 +28,12 @@ func TestInventoryMediumCsvImport(t *testing.T) {
 	require.Contains(t, oplm.GetOlm().Sessions, "di")
 	iTs := oplm.GetOlm().Sessions["di"].ReferenceTime
 
-	require.NoError(t, InventoryCsvImport(oplm, iTs, cPath, ""))
-	require.NoError(t, InventoryCsvImport(oplm, iTs, cPath, "md5,sha512"))
-	err = InventoryCsvImport(oplm, iTs, cPath, "md5,sha3_256,sha512")
+	lgr := common.GetLogger()
+	require.NoError(t, InventoryCsvImport(lgr, oplm, iTs, cPath, ""))
+	require.NoError(t, InventoryCsvImport(lgr, oplm, iTs, cPath, "md5,sha512"))
+	err = InventoryCsvImport(lgr, oplm, iTs, cPath, "md5,sha3_256,sha512")
 	require.Error(t, err)
-	require.NoError(t, InventoryCsvImport(oplm, iTs, cPath, "md5,sha512"))
+	require.NoError(t, InventoryCsvImport(lgr, oplm, iTs, cPath, "md5,sha512"))
 	require.NoError(t, oplm.Close())
 
 	require.Contains(t, oplm.GetOlm().Sessions, "di")
@@ -55,11 +56,12 @@ func TestInventoryAugSmallCsvImport(t *testing.T) {
 	require.Contains(t, oplm.GetOlm().Sessions, "di")
 	iTs := oplm.GetOlm().Sessions["di"].ReferenceTime
 
-	require.NoError(t, InventoryCsvImport(oplm, iTs, cPath, ""))
-	require.NoError(t, InventoryCsvImport(oplm, iTs, cPath, "md5,sha512"))
-	err = InventoryCsvImport(oplm, iTs, cPath, "md5,sha3_256,sha512")
+	lgr := common.GetLogger()
+	require.NoError(t, InventoryCsvImport(lgr, oplm, iTs, cPath, ""))
+	require.NoError(t, InventoryCsvImport(lgr, oplm, iTs, cPath, "md5,sha512"))
+	err = InventoryCsvImport(lgr, oplm, iTs, cPath, "md5,sha3_256,sha512")
 	require.Error(t, err)
-	require.NoError(t, InventoryCsvImport(oplm, iTs, cPath, "md5,sha512"))
+	require.NoError(t, InventoryCsvImport(lgr, oplm, iTs, cPath, "md5,sha512"))
 	require.NoError(t, oplm.Close())
 
 	oplm2, err := openTestM2fManagerRO(common.GetLogger(), path.Join(ctd, "m2f.opl"), true)
@@ -69,7 +71,7 @@ func TestInventoryAugSmallCsvImport(t *testing.T) {
 }
 
 func TestInventoryCheckInvFile(t *testing.T) {
-	t.Skip("just to check an inv file")
+	// t.Skip("just to check an inv file")
 	std := t.TempDir()
 	ctd := t.TempDir()
 	cPath := "/tmp/inv_sample.csv"
@@ -79,7 +81,9 @@ func TestInventoryCheckInvFile(t *testing.T) {
 	require.Contains(t, oplm.GetOlm().Sessions, "di")
 	iTs := oplm.GetOlm().Sessions["di"].ReferenceTime
 
-	require.NoError(t, InventoryCsvImport(oplm, iTs, cPath, "md5"))
+	lgr := common.DbgLogger()
+	lgr = common.GetLogger()
+	require.NoError(t, InventoryCsvImport(lgr, oplm, iTs, cPath, "md5"))
 	require.NoError(t, oplm.Close())
 
 	oplm2, err := openTestM2fManagerRO(common.GetLogger(), path.Join(ctd, "m2f.opl"), true)

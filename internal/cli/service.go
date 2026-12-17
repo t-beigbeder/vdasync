@@ -595,7 +595,7 @@ func doOplImpi(sc *ServiceCtx) error {
 		return fmt.Errorf("doOplImpi: no such inventory: %s", sc.OplInv)
 	}
 	if err := opelogimpl.InventoryCsvImport(
-		oplm, si.ReferenceTime, sc.ExpFile, sc.CsAlgos); err != nil {
+		sc.Lgr, oplm, si.ReferenceTime, sc.ExpFile, sc.CsAlgos); err != nil {
 
 		return err
 	}

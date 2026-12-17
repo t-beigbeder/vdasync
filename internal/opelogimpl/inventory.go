@@ -4,6 +4,7 @@ import (
 	"encoding/csv"
 	"fmt"
 	"io"
+	"log/slog"
 	"maps"
 	"os"
 	"slices"
@@ -77,7 +78,7 @@ func dcTime(v string) (int64, error) {
 	return t.Unix(), nil
 }
 
-func InventoryCsvImport(oplm opelog.OpeLogManager, inventTs int64, csvPath string, algos string) error {
+func InventoryCsvImport(lgr *slog.Logger, oplm opelog.OpeLogManager, inventTs int64, csvPath string, algos string) error {
 	cf, err := os.Open(csvPath)
 	if err != nil {
 		return err
@@ -93,6 +94,7 @@ func InventoryCsvImport(oplm opelog.OpeLogManager, inventTs int64, csvPath strin
 		row, err := csr.Read()
 		if err != nil {
 			if err == io.EOF {
+				lgr.Debug("import", "EOF", err)
 				if err := oplm.Sync(); err != nil {
 					return err
 				}
@@ -158,5 +160,6 @@ func InventoryCsvImport(oplm opelog.OpeLogManager, inventTs int64, csvPath strin
 		if err = oplm.PutLogicalEntry(relPath, le); err != nil {
 			return err
 		}
+		lgr.Debug("imported", "relPath", relPath)
 	}
 }

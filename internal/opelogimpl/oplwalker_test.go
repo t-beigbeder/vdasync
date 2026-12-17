@@ -160,7 +160,7 @@ func (owt *owTest) invImport() error {
 		return fmt.Errorf("missing %s inventory", owt.inventory)
 	}
 	ica := owt.owo.InvCsAlgos
-	if err := InventoryCsvImport(owt.oplm, iSs.ReferenceTime, cPath, ica); err != nil {
+	if err := InventoryCsvImport(owt.lgr, owt.oplm, iSs.ReferenceTime, cPath, ica); err != nil {
 		return err
 	}
 	if err := owt.oplm.Close(); err != nil {
