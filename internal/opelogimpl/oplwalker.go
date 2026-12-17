@@ -120,7 +120,8 @@ func (ow *oplWalkerImpl) workersController() {
 		rsTo = int64(60 * time.Second)
 		hasTimeOut = false
 	}
-	ticker := time.NewTicker(time.Duration(rsTo))
+	// will be reset to actual rsTo after proper initialization
+	ticker := time.NewTicker(time.Duration(10 * time.Second))
 	for stopped := false; !stopped; {
 		select {
 		case <-ow.wkCtlStopChan:

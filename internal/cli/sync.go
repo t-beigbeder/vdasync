@@ -39,6 +39,7 @@ func RunSyncCli(df *DssaFactory) {
 	var (
 		oplCmdFlag     = flag.String("oplcmd", "", "operations log command: load,create,update")
 		oplNoInvCFlag  = flag.Bool("oplnoinvc", false, "operations log won't check inventory")
+		oplNoInvMDFlag = flag.Bool("oplnoimd", false, "operations log won't check inventory metadata on directories")
 		oplRtoFlag     = flag.Int64("oplrto", 250, "operations log reset timeout in milliseconds")
 		oplRestartFlag = flag.Bool("oplrestart", false, "operations log self restart enabled")
 		oplClErrFlag   = flag.Bool("oplclerr", false, "operations log clear errors on (re)start")
@@ -207,6 +208,7 @@ func RunSyncCli(df *DssaFactory) {
 		SyncOptionsType: swo,
 		Goal:            *oplCmdFlag,
 		NoInvCheck:      *oplNoInvCFlag,
+		NoInvMD:         *oplNoInvMDFlag,
 		SyncPeriod:      int64(syncPer),
 		ResetMilTimeout: *oplRtoFlag,
 		EnableRestart:   *oplRestartFlag,
