@@ -81,3 +81,18 @@ func TestCsvExport(t *testing.T) {
 	csvPath = path.Join(ctd, "csv-test-synth.csv")
 	require.NoError(t, OplCsvExport(lgr, oplmRo, csvPath, RPT_SYNTHETIC, "di", "ds", nil))
 }
+
+func TestInterCsvExport(t *testing.T) {
+	// t.Skip("interactive")
+	var (
+		lgr *slog.Logger
+		err error
+	)
+	lgr = common.GetLogger()
+	// lgr = common.InfoLogger()
+	// lgr, err = common.CliLogger("TestOplWalker", "DEBUG+2", "stderr")
+	// lgr = common.DbgLogger()
+	require.NoError(t, err)
+
+	lgr.Debug("TestInterCsvExport: started")
+}
