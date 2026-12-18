@@ -431,12 +431,10 @@ func (ose *oplStoredEntry) doLoad() error {
 			return nil
 		}
 		owi := ose.ole.owi
-		if !ose.isTarget && owi.needInvCheck() && !(ose.isDir() && owi.owo.NoInvMD) {
+		if !ose.isTarget && owi.needInvCheck() && !(se.IsDir && owi.owo.NoInvMD) {
 			iSt := ose.ole.le.GetState(owi.invTime, false)
 			iSe := iSt.Se
 			if !iSe.EqualOpt(se, &opelog.SeEqualOpts{Lgr: ose.lgr, NoEqMtime: false, NoMtime: owi.owo.NoMtime, NoMtLink: owi.owo.NoMtLink, NoRights: true, NoChildren: true}) {
-				b := ose.isDir() && owi.owo.NoInvMD
-				_ = b
 				err = errors.New("inventory metadata differ")
 				ose.setState(opelog.STC_SE_ERROR, err.Error(), se, nil, 0)
 				return err
