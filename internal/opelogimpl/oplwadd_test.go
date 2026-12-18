@@ -185,8 +185,8 @@ func TestAutoSessionSimple(t *testing.T) {
 	)
 	lgr = common.GetLogger()
 	// lgr = common.InfoLogger()
-	lgr, err = common.CliLogger("TestOplWalker", "DEBUG+2", "stderr")
-	lgr = common.DbgLogger()
+	// lgr, err = common.CliLogger("TestOplWalker", "DEBUG+2", "stderr")
+	// lgr = common.DbgLogger()
 	require.NoError(t, err)
 
 	oplm, err := MakeM2fManager(lgr, "", 0)

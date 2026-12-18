@@ -7,12 +7,12 @@ import (
 )
 
 func TestVdaSyncCliInter(t *testing.T) {
-	// t.Skip("interactive only")
+	t.Skip("interactive only")
 	args := strings.Split(
-		"vdasync-test -oplpath /local/tmp/ft0.aio -oplinv di1 -oplses ds1 -oplcmd update"+
-			" -source /local/tmp/ftgen0 -target /local/tmp/ftgen0-copy"+
-			" -check -csv /local/tmp/ft0-exp-sync.csv -psort -rpt full -oplnoimd"+
-			" -level DEBUG",
+		"vdasync-test -oplpath /local/tmp/ft1.aio -oplinv di1 -oplses ds1 -oplcmd update"+
+			" -source /local/tmp/ftgen1 -target /local/tmp/ftgen1-copy"+
+			" -check -oplnoimd -csv /local/tmp/ft1-exp-sync.csv -psort -rpt full"+
+			" -level DEBUG+2",
 		" ")
 	os.Args = args
 	RunSyncCli(nil)

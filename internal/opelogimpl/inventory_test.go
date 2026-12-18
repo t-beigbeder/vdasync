@@ -71,7 +71,7 @@ func TestInventoryAugSmallCsvImport(t *testing.T) {
 }
 
 func TestInventoryCheckInvFile(t *testing.T) {
-	// t.Skip("just to check an inv file")
+	t.Skip("just to check an inv file")
 	std := t.TempDir()
 	ctd := t.TempDir()
 	cPath := "/tmp/inv_sample.csv"
