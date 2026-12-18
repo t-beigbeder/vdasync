@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"path"
 	"testing"
 
 	"github.com/pkg/sftp"
@@ -19,40 +20,37 @@ func SkipIf(t *testing.T) bool {
 	if true { // dev mode
 		return false
 	}
-	if os.Getenv("OTVL_TEST_FULL") == "" {
+	if common.GetTestEnv("OTVL_TEST_FULL") == "" {
 		return true
 	}
-	if os.Getenv("OTVL_TEST_SFTP") == "" {
+	if common.GetTestEnv("OTVL_TEST_SFTP") == "" {
 		return true
 	}
 	return false
 }
 
 func GetSftpEnv() (user, address, identity, root string) {
-	user = os.Getenv("OTVL_TEST_SF_US")
+	user = common.GetTestEnv("OTVL_TEST_SF_US")
 	if user == "" {
-		user = os.Getenv("SYNC_USER")
+		user = "sftp-test-user"
 	}
-	if user == "" {
-		user = "sftp-user"
-	}
-	address = os.Getenv("OTVL_TEST_SF_AD")
+	address = common.GetTestEnv("OTVL_TEST_SF_AD")
 	if address == "" {
-		address = "t-sk3s-sv-ext:22"
+		address = "sftp-test-server:22"
 	}
-	identity = os.Getenv("OTVL_TEST_SF_ID")
+	identity = common.GetTestEnv("OTVL_TEST_SF_ID")
 	if identity == "" {
-		identity = "/local/tmp/id_ssh_test"
+		identity = "id_ssh_sftp_test"
 	}
-	root = os.Getenv("OTVL_TEST_SF_ROOT")
+	root = common.GetTestEnv("OTVL_TEST_SF_ROOT")
 	if root == "" {
-		root = "sftp_root"
+		root = "sftp_test_root"
 	}
 	return
 }
 
 func GetTestSftpClient(user, address, identity, _ string) (*sftp.Client, error) {
-	key, err := os.ReadFile("/local/tmp/id_ssh_test")
+	key, err := os.ReadFile(identity)
 	if err != nil {
 		return nil, err
 	}
@@ -61,7 +59,8 @@ func GetTestSftpClient(user, address, identity, _ string) (*sftp.Client, error) 
 		return nil, err
 	}
 	algorithms := ssh.SupportedAlgorithms()
-	khlns, err := common.FileLines("/local/tmp/known_hosts")
+	knownHostsFile := path.Join(os.Getenv("HOME"), ".ssh", "known_hosts")
+	khlns, err := common.FileLines(knownHostsFile)
 	if err != nil {
 		return nil, err
 	}
@@ -89,7 +88,7 @@ func GetTestSftpClient(user, address, identity, _ string) (*sftp.Client, error) 
 		},
 		HostKeyAlgorithms: algorithms.HostKeys,
 	}
-	sc, err := ssh.Dial("tcp", "t-sk3s-sv-ext:22", config)
+	sc, err := ssh.Dial("tcp", address, config)
 	if err != nil {
 		return nil, err
 	}

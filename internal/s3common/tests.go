@@ -1,15 +1,15 @@
 package s3common
 
-import "os"
+import "github.com/t-beigbeder/vdasync/internal/common"
 
 func SkipS3() bool {
 	if true { // dev mode
 		return false
 	}
-	if os.Getenv("OTVL_TEST_FULL") == "" {
+	if common.GetTestEnv("OTVL_TEST_FULL") == "" {
 		return true
 	}
-	if os.Getenv("OTVL_TEST_S3") == "" {
+	if common.GetTestEnv("OTVL_TEST_S3") == "" {
 		return true
 	}
 	return false

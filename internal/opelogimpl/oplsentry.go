@@ -431,7 +431,7 @@ func (ose *oplStoredEntry) doLoad() error {
 			return nil
 		}
 		owi := ose.ole.owi
-		if !ose.isTarget && owi.needInvCheck() {
+		if !ose.isTarget && owi.needInvCheck() && !(se.IsDir && owi.owo.NoInvMD) {
 			iSt := ose.ole.le.GetState(owi.invTime, false)
 			iSe := iSt.Se
 			if !iSe.EqualOpt(se, &opelog.SeEqualOpts{Lgr: ose.lgr, NoEqMtime: false, NoMtime: owi.owo.NoMtime, NoMtLink: owi.owo.NoMtLink, NoRights: true, NoChildren: true}) {
@@ -465,7 +465,8 @@ func (ose *oplStoredEntry) processChildrenDone() error {
 			continue
 		}
 		cSt := cle.GetState(owi.sessionTime, ose.isTarget)
-		if cSt.Stc == opelog.STC_DESC_ERROR || cSt.Stc == opelog.STC_SE_ERROR {
+		// cSt may be nil if source error, eg inventory miss
+		if cSt == nil || cSt.Stc == opelog.STC_DESC_ERROR || cSt.Stc == opelog.STC_SE_ERROR {
 			errorsNum++
 		}
 	}

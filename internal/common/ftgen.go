@@ -2,8 +2,12 @@ package common
 
 import (
 	"fmt"
+	"io/fs"
 	mrand "math/rand"
 	"os"
+	"path"
+	"path/filepath"
+	"strconv"
 	"sync"
 )
 
@@ -12,6 +16,7 @@ type ftGenCtx struct {
 	nd, nf, depth, maxFs int
 	noCreate             bool
 	conc                 int
+	lnkRate              int
 	dirs                 [][]int
 	dirsPerDepth         []map[string][]int
 	files                [][]int
@@ -120,6 +125,39 @@ func ftGenFile(ctx *ftGenCtx) error {
 	return gErr
 }
 
+func ftGenLnks(ctx *ftGenCtx) error {
+	dirs := []string{}
+	files := []string{}
+	lnks := []string{}
+	count := 0
+	filepath.Walk(ctx.root, func(path_ string, info fs.FileInfo, err error) error {
+		if info.IsDir() {
+			dirs = append(dirs, path_)
+		} else {
+			files = append(files, path_)
+		}
+		count++
+		if count%ctx.lnkRate != 0 {
+			return nil
+		}
+		xi := mrand.Intn(count)
+		old := ""
+		if xi < len(dirs) {
+			old = dirs[xi]
+		} else {
+			old = files[xi-len(dirs)]
+		}
+		xd := mrand.Intn(len(dirs))
+		new_ := path.Join(dirs[xd], fmt.Sprintf("s%03d.lnk", len(lnks)))
+		lnks = append(lnks, new_)
+		if err := os.Symlink(old, new_); err != nil {
+			return err
+		}
+		return nil
+	})
+	return nil
+}
+
 func doFtGen(ctx *ftGenCtx) error {
 	for xd := 0; xd < ctx.nd; xd++ {
 		if err := ftGenDir(ctx, mrand.Intn(ctx.depth)); err != nil {
@@ -129,10 +167,19 @@ func doFtGen(ctx *ftGenCtx) error {
 	if err := ftGenFile(ctx); err != nil {
 		return err
 	}
+	if ctx.lnkRate > 0 {
+		if err := ftGenLnks(ctx); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
 func FileTreeGenerate(root string, nd, nf, depth, maxFs int, noCreate bool, conc int) error {
+	lnkRate, err := strconv.Atoi(GetTestEnv("OTVL_TEST_FT_LNK"))
+	if err != nil {
+		lnkRate = 0
+	}
 	ctx := &ftGenCtx{
 		root: root,
 		nd:   nd, nf: nf, depth: depth, maxFs: maxFs,
@@ -140,6 +187,7 @@ func FileTreeGenerate(root string, nd, nf, depth, maxFs int, noCreate bool, conc
 		conc:         conc,
 		dirs:         [][]int{},
 		dirsPerDepth: make([]map[string][]int, depth),
+		lnkRate:      lnkRate,
 		files:        make([][]int, nf),
 	}
 	return doFtGen(ctx)

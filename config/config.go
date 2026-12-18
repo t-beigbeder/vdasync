@@ -52,6 +52,7 @@ type OpeLogOptionsType struct {
 	SyncOptionsType `yaml:"syncOptionsType"`
 	Goal            string `yaml:"goal"`
 	NoInvCheck      bool   `yaml:"noInvCheck"`
+	NoInvMD         bool   `yaml:"noInvMD"`
 	InvCsAlgos      string `yaml:"invCsAlgos"`
 	SyncPeriod      int64  `yaml:"syncPeriod"`
 	ResetMilTimeout int64  `yaml:"resetMilTimeout"`

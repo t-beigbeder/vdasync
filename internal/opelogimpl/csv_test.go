@@ -44,7 +44,7 @@ func TestCsvExport(t *testing.T) {
 	require.NoError(t, err)
 	require.Contains(t, oplm.GetOlm().Sessions, "di")
 	iTs := oplm.GetOlm().Sessions["di"].ReferenceTime
-	require.NoError(t, InventoryCsvImport(oplm, iTs, cPath, "md5"))
+	require.NoError(t, InventoryCsvImport(lgr, oplm, iTs, cPath, "md5"))
 	require.NoError(t, oplm.Close())
 
 	ow := NewOplWalker(
@@ -80,4 +80,25 @@ func TestCsvExport(t *testing.T) {
 
 	csvPath = path.Join(ctd, "csv-test-synth.csv")
 	require.NoError(t, OplCsvExport(lgr, oplmRo, csvPath, RPT_SYNTHETIC, "di", "ds", nil))
+}
+
+func TestInterCsvExport(t *testing.T) {
+	t.Skip("interactive")
+	oplPath := "/local/tmp/ft1.aio"
+	csvPath := "/local/tmp/ft1-exp-service.csv"
+	invName := "di1"
+	var (
+		lgr *slog.Logger
+		err error
+	)
+	lgr = common.GetLogger()
+	// lgr = common.InfoLogger()
+	// lgr, err = common.CliLogger("TestOplWalker", "DEBUG+2", "stderr")
+	lgr = common.DbgLogger()
+	require.NoError(t, err)
+
+	lgr.Debug("TestInterCsvExport: started")
+	oplmRo, err := openTestM2fManagerRO(lgr, oplPath, false)
+	require.NoError(t, err)
+	require.NoError(t, OplCsvExport(lgr, oplmRo, csvPath, RPT_SYNTHETIC, invName, "", &RptConfig{ToolInfo: &opelog.ToolInformation{}}))
 }

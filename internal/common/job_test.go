@@ -2,7 +2,6 @@ package common
 
 import (
 	"log/slog"
-	"os"
 	"testing"
 	"time"
 
@@ -10,7 +9,7 @@ import (
 )
 
 func TestPeriodicJob(t *testing.T) {
-	if os.Getenv("OTVL_TEST_FULL") == "" {
+	if GetTestEnv("OTVL_TEST_FULL") == "" {
 		//t.Skip("OTVL_TEST_FULL not set")
 	}
 	var (

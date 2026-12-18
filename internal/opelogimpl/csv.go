@@ -464,6 +464,10 @@ func OplCsvExport(lgr *slog.Logger, oplm opelog.OpeLogManager,
 
 	entryNum := 0
 	err = oplm.Walk(func(relPath string, le *opelog.LogicalEntry) error {
+		b := path.Base(relPath)
+		if len(b) > 0 && b[0:1] != "f" {
+			lgr.Debug("oplm.Walk.func", "relPath", relPath)
+		}
 		entryWritten := true
 		if rptCfg.PartsSize > 0 {
 			entryNum++

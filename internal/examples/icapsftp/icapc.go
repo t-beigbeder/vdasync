@@ -57,7 +57,7 @@ func (ic *vdaIcapcClient) respmodReq(svAd string, name string, ln int64, rc io.R
 		},
 		ContentLength: ln,
 		Body:          rc,
-		Request: httpReq,
+		Request:       httpReq,
 	}
 	req, err := icap.NewRespModRequest(svAd, httpResp, icap.NoPreview)
 	if err != nil {

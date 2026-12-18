@@ -170,7 +170,7 @@ func TestNewCertFiles(t *testing.T) {
 }
 
 func TestNewTestCerts(t *testing.T) {
-	if os.Getenv("OTVL_TEST_FULL") == "" {
+	if common.GetTestEnv("OTVL_TEST_FULL") == "" {
 		t.Skip("OTVL_TEST_FULL not set")
 	}
 	logger := common.GetLogger()

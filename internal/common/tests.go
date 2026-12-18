@@ -10,6 +10,8 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"strings"
+	"sync"
 	"time"
 )
 
@@ -255,4 +257,43 @@ func UpdateSimpleTestsFilesTree(td string) error {
 		}
 	}
 	return nil
+}
+
+var testEnv = map[string]string{}
+var envRead = false
+var envMx sync.Mutex
+
+func readTestEnv() {
+	lns := []string{}
+	var err error
+	if !envRead {
+		envMx.Lock()
+		defer envMx.Unlock()
+		envRead = true
+		lns, err = FileLines(path.Join(XdgConfigDir(), "vdasync", "tests", "env.txt"))
+		if err != nil {
+			return
+		}
+		for _, ln := range lns {
+			lnes := strings.Split(ln, "=")
+			if len(lnes) != 2 {
+				continue
+			}
+			testEnv[lnes[0]] = lnes[1]
+		}
+	}
+}
+
+func GetTestEnv(v string) (c string) {
+	if c = os.Getenv(v); c != "" {
+		return
+	}
+	readTestEnv()
+	c, _ = testEnv[v]
+	return
+}
+
+func SetTestEnv(v string, c string) {
+	readTestEnv()
+	testEnv[v] = c
 }

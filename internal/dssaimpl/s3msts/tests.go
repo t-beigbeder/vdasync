@@ -1,7 +1,6 @@
 package s3msts
 
 import (
-	"os"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -16,15 +15,15 @@ func SkipIf(t *testing.T) {
 }
 
 func GetS3Env() (pf, bk, rp string) {
-	pf = os.Getenv("OTVL_TEST_S3_PF")
+	pf = common.GetTestEnv("OTVL_TEST_S3_PF")
 	if pf == "" {
 		pf = "otvl-tests"
 	}
-	bk = os.Getenv("OTVL_TEST_S3_BK")
+	bk = common.GetTestEnv("OTVL_TEST_S3_BK")
 	if bk == "" {
 		bk = "otvl-tests"
 	}
-	rp = os.Getenv("OTVL_TEST_S3_RP")
+	rp = common.GetTestEnv("OTVL_TEST_S3_RP")
 	if rp == "" {
 		rp = "vdasync/tests/default"
 	}
