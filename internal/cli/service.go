@@ -92,7 +92,9 @@ func getNativeDssAndRootFor(
 			return
 		}
 		lgr.Debug("DoGetDssAndRootFor: DssaFactory.Make", "sfs", sfs, "args", args)
-		dss, err = df.Make("sftp", args...)
+		if dss, err = df.Make("sftp", args...); err != nil {
+			return
+		}
 		err = dss.NewSession()
 		return
 	}
