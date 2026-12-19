@@ -29,38 +29,39 @@ type workerNotif struct {
 }
 
 type oplWalkerImpl struct {
-	mx             sync.Mutex
-	lgr            *slog.Logger
-	conc           int
-	oplq           opelog.Queue
-	oplm           opelog.OpeLogManager
-	oplTi          *opelog.ToolInformation
-	owo            *config.OpeLogOptionsType
-	sds            dssa.Dssa
-	tds            dssa.Dssa
-	sRoot          string
-	tRoot          string
-	inclRegs       []*regexp.Regexp
-	exclRegs       []*regexp.Regexp
-	toolStartTime  int64
-	restartCount   int
-	session        string
-	sessionTime    int64
-	inventory      string
-	invTime        int64
-	eRate          float64
-	errRtl         *common.CancelEvLter
-	errRtlCFunc    func()
-	errCanceling   bool
-	gErrs          []error
-	closedQKnown   bool
-	wkNtfChan      chan workerNotif
-	wkCtlStopChan  chan bool
-	wkCtlDoneChan  chan bool
-	shdownDoneChan chan bool
-	bg             context.Context
-	testCtx        string
-	restartCb      func(testCtx string, count int) bool
+	mx              sync.Mutex
+	lgr             *slog.Logger
+	conc            int
+	oplq            opelog.Queue
+	oplm            opelog.OpeLogManager
+	oplTi           *opelog.ToolInformation
+	owo             *config.OpeLogOptionsType
+	sds             dssa.Dssa
+	tds             dssa.Dssa
+	sRoot           string
+	tRoot           string
+	inclRegs        []*regexp.Regexp
+	exclRegs        []*regexp.Regexp
+	toolStartTime   int64
+	restartCount    int
+	session         string
+	sessionTime     int64
+	inventory       string
+	invTime         int64
+	eRate           float64
+	errRtl          *common.CancelEvLter
+	errRtlCFunc     func()
+	errCanceling    bool
+	gErrs           []error
+	closedQKnown    bool
+	wkNtfChan       chan workerNotif
+	wkCtlStopChan   chan bool
+	wkCtlDoneChan   chan bool
+	shdownDoneChan  chan bool
+	shdownRequested bool
+	bg              context.Context
+	testCtx         string
+	restartCb       func(testCtx string, count int) bool
 }
 
 func (ow *oplWalkerImpl) doOplmSync(lgr *slog.Logger) {
@@ -291,6 +292,10 @@ func (ow *oplWalkerImpl) work(wkn int, wg *sync.WaitGroup) {
 			}
 			break
 		}
+		if ow.shdownRequested {
+			ow.detail(lgr, "oplWalkerImpl: shdownRequested, ignoring", "relPath", relPath)
+			continue
+		}
 		ow.processEntry(lgr, wkn, relPath)
 	}
 	lgr.Debug("oplWalkerImpl: stop")
@@ -397,6 +402,7 @@ func (ow *oplWalkerImpl) Shutdown(lgr *slog.Logger) error {
 	}
 	ow.mx.Lock()
 	lgr.Info("oplWalkerImpl Shutdown in progress...")
+	ow.shdownRequested = true
 	if err := ow.oplq.Close(); err != nil {
 		ow.mx.Unlock()
 		return err

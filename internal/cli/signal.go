@@ -31,7 +31,7 @@ func MakeSignalHandler(lgr *slog.Logger) *SignalHandler {
 						continue
 					}
 					lgr.Error("main: 3rd signal sent, will abort now", "signal", sig2)
-					time.Sleep(100*time.Millisecond)
+					time.Sleep(100 * time.Millisecond)
 					os.Exit(1)
 				}
 			}()
@@ -41,7 +41,7 @@ func MakeSignalHandler(lgr *slog.Logger) *SignalHandler {
 				}
 			}
 			lgr.Info("main: shutdown completed")
-			time.Sleep(100*time.Millisecond)
+			time.Sleep(100 * time.Millisecond)
 			os.Exit(1)
 		}
 	}()

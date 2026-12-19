@@ -107,12 +107,6 @@ func main() {
 		cli.CleanupPlugins(lgr, rps)
 		return nil
 	})
-	sh.RegisterCleanupFunction(func(lgr *slog.Logger) error {
-		// lgr.Info("take 5s...")
-		// time.Sleep(5*time.Second)
-		// lgr.Info("done")
-		return nil
-	})
 	cmdExclDss := strings.Split("oplcreate,oplupdate,oplexp,opldmi,oplimpi,oplexpi,oplbck,oplrst", ",")
 	if *dssFlag == "" && !slices.Contains(cmdExclDss, *cmdFlag) {
 		common.Fatal(lgr, errors.New("dss must be provided"))
