@@ -43,6 +43,8 @@ func (s *dssaImpl) OpenSession(_ context.Context, _ *dssagrpc.Empty) (*dssagrpc.
 		}
 		s.mx.Unlock()
 		s.lgr.Debug("dssaImpl.OpenSession", "smds.OpenSession", s.uId)
+	} else {
+		s.mx.Unlock()
 	}
 	id, err := s.SessionManagerImpl.OpenSession()
 	if err != nil {
@@ -69,6 +71,8 @@ func (s *dssaImpl) CloseSession(_ context.Context, sid *dssagrpc.SessionId) (*ds
 		}
 		s.mx.Unlock()
 		s.lgr.Debug("dssaImpl.CloseSession", "smds.CloseSession", s.uId)
+	} else {
+		s.mx.Unlock()
 	}
 	return &dssagrpc.Empty{}, nil
 }
