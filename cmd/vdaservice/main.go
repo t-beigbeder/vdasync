@@ -107,7 +107,6 @@ func main() {
 		cli.CleanupPlugins(lgr, rps)
 		return nil
 	})
-
 	cmdExclDss := strings.Split("oplcreate,oplupdate,oplexp,opldmi,oplimpi,oplexpi,oplbck,oplrst", ",")
 	if *dssFlag == "" && !slices.Contains(cmdExclDss, *cmdFlag) {
 		common.Fatal(lgr, errors.New("dss must be provided"))
