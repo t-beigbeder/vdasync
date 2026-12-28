@@ -16,7 +16,7 @@ import (
 )
 
 func TestSelfSignedKP(t *testing.T) {
-	cert, err := SelfSigned("localhost")
+	cert, err := SelfSigned("localhost", 365)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,10 +47,10 @@ func TestSelfSignedKP(t *testing.T) {
 }
 
 func TestNewServerCert(t *testing.T) {
-	pool, caCert, caPrik, err := NewCaCert("CA")
+	pool, caCert, caPrik, err := NewCaCert("CA", 365)
 	require.NoError(t, err)
 	_, _, _ = pool, caCert, caPrik
-	tlsCert, err := NewCert([]string{"0.0.0.0", "localhost"}, caCert, caPrik)
+	tlsCert, err := NewCert([]string{"0.0.0.0", "localhost"}, caCert, caPrik, 365)
 	require.NoError(t, err)
 
 	cfg := &tls.Config{Certificates: []tls.Certificate{*tlsCert}}
@@ -80,11 +80,11 @@ func TestNewServerCert(t *testing.T) {
 }
 
 func TestNewClientServerCert(t *testing.T) {
-	pool, caCert, caPrik, err := NewCaCert("CA")
+	pool, caCert, caPrik, err := NewCaCert("CA", 365)
 	require.NoError(t, err)
-	sCert, err := NewCert([]string{"0.0.0.0", "localhost"}, caCert, caPrik)
+	sCert, err := NewCert([]string{"0.0.0.0", "localhost"}, caCert, caPrik, 365)
 	require.NoError(t, err)
-	cCert, err := NewCert(nil, caCert, caPrik)
+	cCert, err := NewCert(nil, caCert, caPrik, 365)
 	require.NoError(t, err)
 
 	cfg := &tls.Config{
@@ -124,14 +124,14 @@ func TestNewCaCertFiles(t *testing.T) {
 	td := t.TempDir()
 	err := NewCaCertFiles(
 		filepath.Join(td, "cacert.pem"),
-		filepath.Join(td, "cacert-key.pem"), "CA")
+		filepath.Join(td, "cacert-key.pem"), "CA", 365)
 	require.NoError(t, err)
 	pair, err := tls.LoadX509KeyPair(filepath.Join(td, "cacert.pem"), filepath.Join(td, "cacert-key.pem"))
 	require.NoError(t, err)
 	_ = pair
 	caPrik, ok := pair.PrivateKey.(*rsa.PrivateKey)
 	require.True(t, ok)
-	cert, err := NewCert(nil, pair.Leaf, caPrik)
+	cert, err := NewCert(nil, pair.Leaf, caPrik, 365)
 	require.NoError(t, err)
 	_ = cert
 	caPEM, err := common.LoadFile(filepath.Join(td, "cacert.pem"))
@@ -145,13 +145,14 @@ func TestNewCertFiles(t *testing.T) {
 	td := t.TempDir()
 	err := NewCaCertFiles(
 		filepath.Join(td, "cacert.pem"),
-		filepath.Join(td, "cacert-key.pem"), "CA")
+		filepath.Join(td, "cacert-key.pem"), "CA", 365)
 	require.NoError(t, err)
 	err = NewCertFiles(nil,
 		filepath.Join(td, "cacert.pem"),
 		filepath.Join(td, "cacert-key.pem"),
 		filepath.Join(td, "cert.pem"),
 		filepath.Join(td, "cert-key.pem"),
+		365,
 	)
 	require.NoError(t, err)
 	pair, err := tls.LoadX509KeyPair(
@@ -160,7 +161,7 @@ func TestNewCertFiles(t *testing.T) {
 	)
 	require.NoError(t, err)
 	_ = pair
-	err = SelfSignedFiles("test-host", filepath.Join(td, "self.pem"), filepath.Join(td, "self-key.pem"))
+	err = SelfSignedFiles("test-host", filepath.Join(td, "self.pem"), filepath.Join(td, "self-key.pem"), 365)
 	require.NoError(t, err)
 	pair, err = tls.LoadX509KeyPair(
 		filepath.Join(td, "self.pem"),

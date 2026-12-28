@@ -101,7 +101,7 @@ func TestRunGrpcTestServerSelfSigned(t *testing.T) {
 	td := t.TempDir()
 	cf := path.Join(td, "self-cert.pem")
 	kf := path.Join(td, "self-key.pem")
-	err := tls.SelfSignedFiles("localhost", cf, kf)
+	err := tls.SelfSignedFiles("localhost", cf, kf, 365)
 	require.Nil(t, err)
 	sopt, err := GetSimpleTlsSOpt(cf, kf)
 	require.Nil(t, err)

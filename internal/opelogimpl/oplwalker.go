@@ -41,8 +41,8 @@ type oplWalkerImpl struct {
 	tds             dssa.Dssa
 	sRoot           string
 	tRoot           string
-	source           string
-	target           string
+	source          string
+	target          string
 	inclRegs        []*regexp.Regexp
 	exclRegs        []*regexp.Regexp
 	toolStartTime   int64

@@ -18,14 +18,14 @@ import (
 )
 
 // SelfSigned generates a new self-signed TLS certificate key pair for the given host
-func SelfSigned(host string) (*tls.Certificate, error) {
+func SelfSigned(host string, days int) (*tls.Certificate, error) {
 	priv, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
 		return nil, err
 	}
 	keyUsage := x509.KeyUsageDigitalSignature | x509.KeyUsageKeyEncipherment
 	notBefore := time.Now()
-	notAfter := notBefore.Add(365 * 24 * time.Hour)
+	notAfter := notBefore.Add(time.Duration(days*24) * time.Hour)
 	serialNumberLimit := new(big.Int).Lsh(big.NewInt(1), 128)
 	serialNumber, err := rand.Int(rand.Reader, serialNumberLimit)
 	if err != nil {
@@ -67,8 +67,8 @@ func SelfSigned(host string) (*tls.Certificate, error) {
 }
 
 // SelfSignedFiles generates a new self-signed TLS certificate key pair files for the given host
-func SelfSignedFiles(host string, certFile, keyFile string) error {
-	cert, err := SelfSigned(host)
+func SelfSignedFiles(host string, certFile, keyFile string, days int) error {
+	cert, err := SelfSigned(host, days)
 	if err != nil {
 		return err
 	}
@@ -114,9 +114,9 @@ func getRandSN() (*big.Int, error) {
 }
 
 // NewCaCert generates a private CA for tests
-func NewCaCert(cn string) (*x509.CertPool, *x509.Certificate, *rsa.PrivateKey, error) {
+func NewCaCert(cn string, days int) (*x509.CertPool, *x509.Certificate, *rsa.PrivateKey, error) {
 	notBefore := time.Now()
-	notAfter := notBefore.Add(365 * 24 * time.Hour)
+	notAfter := notBefore.Add(time.Duration(days*24) * time.Hour)
 	serialNumber, err := getRandSN()
 	if err != nil {
 		return nil, nil, nil, err
@@ -157,8 +157,8 @@ func NewCaCert(cn string) (*x509.CertPool, *x509.Certificate, *rsa.PrivateKey, e
 }
 
 // NewCaCertFiles generate a private CA PEM files for tests
-func NewCaCertFiles(certFile, keyFile string, cn string) error {
-	_, caCert, caPrik, err := NewCaCert(cn)
+func NewCaCertFiles(certFile, keyFile string, cn string, days int) error {
+	_, caCert, caPrik, err := NewCaCert(cn, days)
 	if err != nil {
 		return err
 	}
@@ -190,9 +190,9 @@ func NewCaCertFiles(certFile, keyFile string, cn string) error {
 }
 
 // NewCert generates a client or server (given hosts) certificate from the given CA
-func NewCert(hosts []string, caCert *x509.Certificate, caPrivKey *rsa.PrivateKey) (*tls.Certificate, error) {
+func NewCert(hosts []string, caCert *x509.Certificate, caPrivKey *rsa.PrivateKey, days int) (*tls.Certificate, error) {
 	notBefore := time.Now()
-	notAfter := notBefore.Add(365 * 24 * time.Hour)
+	notAfter := notBefore.Add(time.Duration(days*24) * time.Hour)
 	serialNumber, err := getRandSN()
 	if err != nil {
 		return nil, err
@@ -251,7 +251,7 @@ func NewCert(hosts []string, caCert *x509.Certificate, caPrivKey *rsa.PrivateKey
 }
 
 // NewCertFiles generates a client or server (given hosts) certificate files from the given CA
-func NewCertFiles(hosts []string, caCertFile, caKeyFile, certFile, keyFile string) error {
+func NewCertFiles(hosts []string, caCertFile, caKeyFile, certFile, keyFile string, days int) error {
 	pair, err := tls.LoadX509KeyPair(caCertFile, caKeyFile)
 	if err != nil {
 		return err
@@ -260,7 +260,7 @@ func NewCertFiles(hosts []string, caCertFile, caKeyFile, certFile, keyFile strin
 	if !ok {
 		return fmt.Errorf("expected RSA private key, got %T", pair.PrivateKey)
 	}
-	cert, err := NewCert(hosts, pair.Leaf, caPrik)
+	cert, err := NewCert(hosts, pair.Leaf, caPrik, days)
 	if err != nil {
 		return err
 	}

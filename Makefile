@@ -93,17 +93,17 @@ release:	## go build and release tgz
 certs:	## generate test certificates
 	@mkdir -p $(CERTS_PATH)
 	go build -o bin/testcerts cmd/testcerts/main.go
-	bin/testcerts -ca $(CERTS_PATH)/sca-cert.pem -cakey $(CERTS_PATH)/sca-key.pem -cn Server-CA
+	bin/testcerts -ca $(CERTS_PATH)/sca-cert.pem -cakey $(CERTS_PATH)/sca-key.pem -cn Server-CA -days 3650
 	@echo openssl x509 -in $(CERTS_PATH)/sca-cert.pem -text -noout
-	bin/testcerts -ca $(CERTS_PATH)/cca-cert.pem -cakey $(CERTS_PATH)/cca-key.pem -cn Client-CA
+	bin/testcerts -ca $(CERTS_PATH)/cca-cert.pem -cakey $(CERTS_PATH)/cca-key.pem -cn Client-CA -days 3650
 	@echo openssl x509 -in $(CERTS_PATH)/cca-cert.pem -text -noout
-	bin/testcerts -cert $(CERTS_PATH)/self-cert.pem -key $(CERTS_PATH)/self-key.pem
+	bin/testcerts -cert $(CERTS_PATH)/self-cert.pem -key $(CERTS_PATH)/self-key.pem -days 3650
 	@echo openssl x509 -in $(CERTS_PATH)/self-cert.pem -text -noout
-	bin/testcerts -ca $(CERTS_PATH)/sca-cert.pem -cakey $(CERTS_PATH)/sca-key.pem -hosts localhost,$(CERT_SERVER) -cert $(CERTS_PATH)/localhost-cert.pem -key $(CERTS_PATH)/localhost-key.pem
+	bin/testcerts -ca $(CERTS_PATH)/sca-cert.pem -cakey $(CERTS_PATH)/sca-key.pem -hosts localhost,$(CERT_SERVER) -cert $(CERTS_PATH)/localhost-cert.pem -key $(CERTS_PATH)/localhost-key.pem -days 3650
 	@echo openssl x509 -in $(CERTS_PATH)/localhost-cert.pem -text -noout
-	bin/testcerts -ca $(CERTS_PATH)/cca-cert.pem -cakey $(CERTS_PATH)/cca-key.pem -hosts localhost -cert $(CERTS_PATH)/plugin-cert.pem -key $(CERTS_PATH)/plugin-key.pem
+	bin/testcerts -ca $(CERTS_PATH)/cca-cert.pem -cakey $(CERTS_PATH)/cca-key.pem -hosts localhost -cert $(CERTS_PATH)/plugin-cert.pem -key $(CERTS_PATH)/plugin-key.pem -days 3650
 	@echo openssl x509 -in $(CERTS_PATH)/plugin-cert.pem -text -noout
-	bin/testcerts -ca $(CERTS_PATH)/cca-cert.pem -cakey $(CERTS_PATH)/cca-key.pem -cert $(CERTS_PATH)/client-cert.pem -key $(CERTS_PATH)/client-key.pem
+	bin/testcerts -ca $(CERTS_PATH)/cca-cert.pem -cakey $(CERTS_PATH)/cca-key.pem -cert $(CERTS_PATH)/client-cert.pem -key $(CERTS_PATH)/client-key.pem -days 3650
 	@echo openssl x509 -in $(CERTS_PATH)/client-cert.pem -text -noout
 
 .PHONY: format

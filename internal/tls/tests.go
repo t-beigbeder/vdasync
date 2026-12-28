@@ -58,17 +58,17 @@ func NewTestCerts(testDir string, hosts []string, hasSecClient bool) (map[string
 		"c1k": path.Join(c1Dir, "c1cert-key.pem"),
 	}
 	if err := makeCertIf(caDir, func() error {
-		return NewCaCertFiles(cfs["cac"], cfs["cak"], "CA")
+		return NewCaCertFiles(cfs["cac"], cfs["cak"], "CA", 365)
 	}); err != nil {
 		return nil, err
 	}
 	if err := makeCertIf(svDir, func() error {
-		return NewCertFiles(hosts, cfs["cac"], cfs["cak"], cfs["svc"], cfs["svk"])
+		return NewCertFiles(hosts, cfs["cac"], cfs["cak"], cfs["svc"], cfs["svk"], 365)
 	}); err != nil {
 		return nil, err
 	}
 	if err := makeCertIf(c1Dir, func() error {
-		return NewCertFiles(nil, cfs["cac"], cfs["cak"], cfs["c1c"], cfs["c1k"])
+		return NewCertFiles(nil, cfs["cac"], cfs["cak"], cfs["c1c"], cfs["c1k"], 365)
 	}); err != nil {
 		return nil, err
 	}
@@ -78,7 +78,7 @@ func NewTestCerts(testDir string, hosts []string, hasSecClient bool) (map[string
 	cfs["c2c"] = path.Join(c2Dir, "c2cert.pem")
 	cfs["c2k"] = path.Join(c2Dir, "c2cert-key.pem")
 	if err := makeCertIf(c2Dir, func() error {
-		return NewCertFiles(nil, cfs["cac"], cfs["cak"], cfs["c2c"], cfs["c2k"])
+		return NewCertFiles(nil, cfs["cac"], cfs["cak"], cfs["c2c"], cfs["c2k"], 365)
 	}); err != nil {
 		return nil, err
 	}
