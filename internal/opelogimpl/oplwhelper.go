@@ -170,12 +170,12 @@ func (ow *oplWalkerImpl) checkConsistency() (err error) {
 	if err = ow.setupErtl(); err != nil {
 		return
 	}
-	if ow.sRoot != ow.oplm.GetOlm().SourceRoot {
-		err = fmt.Errorf("source root in opelog path differs from %s", ow.sRoot)
+	if ow.source != "" && ow.source != ow.oplm.GetOlm().SourceRoot {
+		err = fmt.Errorf("source %s in opelog path differs from %s", ow.source, ow.sRoot)
 		return
 	}
-	if ow.tRoot != ow.oplm.GetOlm().TargetRoot {
-		err = fmt.Errorf("target root in opelog path differs from %s", ow.tRoot)
+	if ow.target != "" && ow.target != ow.oplm.GetOlm().TargetRoot {
+		err = fmt.Errorf("target %s in opelog path differs from %s", ow.target, ow.tRoot)
 		return
 	}
 	if ow.session != "" {

@@ -234,6 +234,7 @@ func RunSyncCli(df *DssaFactory) {
 		sourceRoot, targetRoot,
 		*svsf.OplSesFlag, *svsf.OplInvFlag,
 	)
+	ow.SetSourceAndTarget(*sourceFlag, *targetFlag)
 	sh.RegisterCleanupFunction(func(lgr *slog.Logger) error {
 		return ow.Shutdown(lgr)
 	})
