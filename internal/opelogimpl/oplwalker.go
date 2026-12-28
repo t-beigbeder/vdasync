@@ -21,6 +21,7 @@ type OplWalker interface {
 	Run() error
 	Shutdown(*slog.Logger) error
 	ToolInfo() *opelog.ToolInformation
+	SetSourceAndTarget(source, target string)
 }
 
 type workerNotif struct {
@@ -40,6 +41,8 @@ type oplWalkerImpl struct {
 	tds             dssa.Dssa
 	sRoot           string
 	tRoot           string
+	source           string
+	target           string
 	inclRegs        []*regexp.Regexp
 	exclRegs        []*regexp.Regexp
 	toolStartTime   int64
@@ -418,6 +421,11 @@ func (ow *oplWalkerImpl) Shutdown(lgr *slog.Logger) error {
 // ToolInfo implements [OplWalker].
 func (ow *oplWalkerImpl) ToolInfo() *opelog.ToolInformation {
 	return ow.oplTi
+}
+
+// SetSourceAndTarget implements [OplWalker].
+func (ow *oplWalkerImpl) SetSourceAndTarget(source, target string) {
+	ow.source, ow.target = source, target
 }
 
 func NewOplWalker(lgr *slog.Logger, conc int,

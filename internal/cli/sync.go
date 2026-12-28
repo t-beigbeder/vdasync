@@ -200,7 +200,7 @@ func RunSyncCli(df *DssaFactory) {
 		common.Fatal(lgr, err)
 	}
 	if *svsf.OplPathFlag == "" {
-		if err := oplm.Create(sourceRoot, targetRoot); err != nil {
+		if err := oplm.Create(*sourceFlag, *targetFlag); err != nil {
 			common.Fatal(lgr, err)
 		}
 	}
@@ -234,6 +234,7 @@ func RunSyncCli(df *DssaFactory) {
 		sourceRoot, targetRoot,
 		*svsf.OplSesFlag, *svsf.OplInvFlag,
 	)
+	ow.SetSourceAndTarget(*sourceFlag, *targetFlag)
 	sh.RegisterCleanupFunction(func(lgr *slog.Logger) error {
 		return ow.Shutdown(lgr)
 	})
